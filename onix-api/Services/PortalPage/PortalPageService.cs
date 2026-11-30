@@ -22,8 +22,7 @@ namespace Its.Onix.Api.Services
             _customRoleService = customRoleService;
         }
 
-        //ให้สิทธิ์เรียก AddPortalSession ผ่าน custom role จริงที่ auth pipeline รู้จัก แทนการแปะ role string ปลอมๆ ที่ระบบไม่เคยรู้จัก
-        //เรียกทั้งตอนสร้าง key ใหม่ และตอนเจอ key เก่าที่ยังไม่เคยมี custom role (migrate key เก่าแบบ lazy)
+        //ให้สิทธิ์ login-portal APIs ผ่าน custom role จริง (migrate key เก่าที่ยังไม่มี custom role แบบ lazy)
         private async Task<MApiKey> EnsureCustomRoleAssigned(string orgId, MPortalPage portalPage, MApiKey apiKey)
         {
             if (!string.IsNullOrEmpty(apiKey.CustomRoleId)) return apiKey;
@@ -31,14 +30,19 @@ namespace Its.Onix.Api.Services
             var customRole = new MCustomRole()
             {
                 RoleName = $"portal-page-{apiKey.KeyName}",
-                RoleDescription = $"Allows calling AddPortalSession for portal page [{portalPage.Code}]",
+                RoleDescription = $"Allows calling the login-portal page APIs for portal page [{portalPage.Code}]",
                 Level = "UserRole",
                 Permissions =
                 [
                     new ControllerNode()
                     {
                         ControllerName = "PortalSession",
-                        ApiPermissions = [ new ApiNode() { ControllerName = "PortalSession", ApiName = "AddPortalSession", IsAllowed = true } ],
+                        ApiPermissions =
+                        [
+                            new ApiNode() { ControllerName = "PortalSession", ApiName = "AddPortalSession", IsAllowed = true },
+                            new ApiNode() { ControllerName = "PortalSession", ApiName = "VerifyNativeLogin", IsAllowed = true },
+                            new ApiNode() { ControllerName = "PortalSession", ApiName = "InitiateGoogleLogin", IsAllowed = true },
+                        ],
                     }
                 ],
             };

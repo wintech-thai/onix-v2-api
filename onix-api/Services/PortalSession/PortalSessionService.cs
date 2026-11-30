@@ -293,9 +293,12 @@ namespace Its.Onix.Api.Services
         private static string GenerateNonce() =>
             Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
 
+        //path คงที่ ไม่อิง org จริง (ตรงกับที่ลงทะเบียนไว้ใน Google Console แล้ว) - org จริงส่งผ่าน state แทน
+        private const string GoogleCallbackPathOrgPlaceholder = "dev-hubs.com";
+
         //ต่อ Google callback URL ให้ตรงกับหน้า realm
-        private static string BuildGoogleCallbackUrl(string domain, string orgId) =>
-            $"https://{domain.Trim().TrimEnd('/')}/api/OauthCallback/org/{Uri.EscapeDataString(orgId)}/action/GoogleCallback";
+        private static string BuildGoogleCallbackUrl(string domain) =>
+            $"https://{domain.Trim().TrimEnd('/')}/api/OauthCallback/org/{GoogleCallbackPathOrgPlaceholder}/action/GoogleCallback";
 
         //กดปุ่ม "Login with Google"
         public async Task<MVPortalSession> InitiateGoogleLogin(string orgId, string portalSessionId, string domain)
@@ -309,7 +312,7 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
-            var redirectUri = BuildGoogleCallbackUrl(domain, orgId);
+            var redirectUri = BuildGoogleCallbackUrl(domain);
 
             repository!.SetCustomOrgId(orgId);
             var session = await repository!.GetPortalSessionById(portalSessionId);
@@ -375,12 +378,10 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
-        //Google redirect กลับมาเรียกตรงนี้ (public)
+        //Google redirect กลับมาเรียกตรงนี้ (public) - orgId param คือ path placeholder ไม่ใช่ org จริง
         public async Task<MVPortalSession> HandleGoogleCallback(string orgId, string? code, string? state, string? error)
         {
             var r = new MVPortalSession() { Status = "OK", Description = "Success" };
-
-            repository!.SetCustomOrgId(orgId);
 
             if (string.IsNullOrEmpty(state))
             {
@@ -402,17 +403,8 @@ namespace Its.Onix.Api.Services
             //one-time use ลบทันที
             await _redis.DeleteAsync(redisKey);
 
-            if (!string.Equals(oauthState.OrgId, orgId, StringComparison.Ordinal))
-            {
-                if (!string.IsNullOrEmpty(oauthState.PortalSessionId))
-                {
-                    await repository!.UpdatePortalSessionStatusById(oauthState.PortalSessionId, "Failed", "ERROR_ORG_MISMATCH - state does not belong to this org");
-                }
-
-                r.Status = "ERROR_ORG_MISMATCH";
-                r.Description = "state does not belong to this organization";
-                return r;
-            }
+            //org จริงมาจาก state เท่านั้น
+            repository!.SetCustomOrgId(oauthState.OrgId!);
 
             if (!string.IsNullOrEmpty(error))
             {
@@ -441,7 +433,7 @@ namespace Its.Onix.Api.Services
             }
 
             var page = !string.IsNullOrEmpty(session.PortalPageCode)
-                ? await _portalPageService.GetPortalPageByCodeForPublic(orgId, session.PortalPageCode)
+                ? await _portalPageService.GetPortalPageByCodeForPublic(oauthState.OrgId!, session.PortalPageCode)
                 : null;
 
             string? idToken;
