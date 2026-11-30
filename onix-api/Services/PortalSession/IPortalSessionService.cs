@@ -8,6 +8,7 @@ namespace Its.Onix.Api.Services
     {
         public Task<MVPortalSession> GetPortalSessions(string orgId, VMPortalSession param);
         public Task<int> GetPortalSessionCount(string orgId, VMPortalSession param);
+        public Task<List<VMPortalSessionDailyStat>> GetPortalSessionDailyStats(string orgId, VMPortalSession param);
         public Task<MVPortalSession> GetPortalSessionById(string orgId, string portalSessionId);
         public Task<MVPortalSession> UpdatePortalSessionStatusById(string orgId, string portalSessionId, string status, string? statusDesc);
 

@@ -63,6 +63,12 @@ namespace Its.Onix.Api.Database.Repositories
                 query = query.Where(x => x.CreatedDate <= param.DateTo);
             }
 
+            // optional cross-tenant filter, used when orgId == "global"
+            if (param.OrgIds != null && param.OrgIds.Count > 0)
+            {
+                query = query.Where(x => param.OrgIds.Contains(x.OrgId!));
+            }
+
             return query;
         }
 
@@ -83,6 +89,17 @@ namespace Its.Onix.Api.Database.Repositories
         public Task<int> GetPortalSessionCount(VMPortalSession param)
         {
             return GetSelection(param).CountAsync();
+        }
+
+        // group by day + status for the dashboard's daily stacked bar chart
+        public async Task<List<VMPortalSessionDailyStat>> GetPortalSessionDailyStats(VMPortalSession param)
+        {
+            var result = await GetSelection(param)
+                .GroupBy(x => new { Date = x.CreatedDate!.Value.Date, x.Status })
+                .Select(g => new VMPortalSessionDailyStat { Date = g.Key.Date, Status = g.Key.Status, Count = g.Count() })
+                .ToListAsync();
+
+            return result;
         }
 
         public Task<MPortalSession?> GetPortalSessionById(string portalSessionId)

@@ -70,6 +70,12 @@ namespace Its.Onix.Api.Services
             return repository!.GetPortalSessionCount(param);
         }
 
+        public Task<List<VMPortalSessionDailyStat>> GetPortalSessionDailyStats(string orgId, VMPortalSession param)
+        {
+            repository!.SetCustomOrgId(orgId);
+            return repository!.GetPortalSessionDailyStats(param);
+        }
+
         public async Task<MVPortalSession> GetPortalSessionById(string orgId, string portalSessionId)
         {
             var r = new MVPortalSession() { Status = "OK", Description = "Success" };
