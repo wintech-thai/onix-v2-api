@@ -38,6 +38,15 @@ namespace Its.Onix.Api.Controllers
         }
 
         [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/{id}/action/GetPortalSessionDailyStats")]
+        public async Task<IActionResult> GetPortalSessionDailyStats(string id, [FromBody] VMPortalSession param)
+        {
+            var result = await svc.GetPortalSessionDailyStats(id, param);
+            return Ok(result);
+        }
+
+        [ExcludeFromCodeCoverage]
         [HttpGet]
         [Route("org/{id}/action/GetPortalSessionById/{portalSessionId}")]
         public async Task<IActionResult> GetPortalSessionById(string id, string portalSessionId)
