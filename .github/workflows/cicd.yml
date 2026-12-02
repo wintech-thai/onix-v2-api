@@ -160,7 +160,13 @@ jobs:
         ls -lrt
         cat ${VALUE_FILE}
 
-        git add ${VALUE_FILE}; git commit --m "Update image tag by auto deploy script"; git push
+        git add ${VALUE_FILE}
+        if git diff --staged --quiet; then
+          echo "No changes, skipping commit"
+        else
+          git commit -m "Update image tag by auto deploy script"
+          git push
+        fi
 
     # Auto deploy
     - name: Deploy2
@@ -182,7 +188,13 @@ jobs:
         ls -lrt
         cat ${VALUE_FILE}
 
-        git add ${VALUE_FILE}; git commit --m "Update image tag by auto deploy script"; git push
+        git add ${VALUE_FILE}
+        if git diff --staged --quiet; then
+          echo "No changes, skipping commit"
+        else
+          git commit -m "Update image tag by auto deploy script"
+          git push
+        fi
 
     - name: Deploy3
       id: PleasePaymentCloud
@@ -203,7 +215,13 @@ jobs:
         ls -lrt
         cat ${VALUE_FILE}
 
-        git add ${VALUE_FILE}; git commit --m "Update image tag by auto deploy script"; git push
+        git add ${VALUE_FILE}
+        if git diff --staged --quiet; then
+          echo "No changes, skipping commit"
+        else
+          git commit -m "Update image tag by auto deploy script"
+          git push
+        fi
 
     - name: Deploy4
       id: PleaseErpCloud
@@ -224,7 +242,13 @@ jobs:
         ls -lrt
         cat ${VALUE_FILE}
 
-        git add ${VALUE_FILE}; git commit --m "Update image tag by auto deploy script"; git push
+        git add ${VALUE_FILE}
+        if git diff --staged --quiet; then
+          echo "No changes, skipping commit"
+        else
+          git commit -m "Update image tag by auto deploy script"
+          git push
+        fi
 
 
     - name: Deploy5
@@ -246,7 +270,13 @@ jobs:
         ls -lrt
         cat ${VALUE_FILE}
 
-        git add ${VALUE_FILE}; git commit --m "Update image tag by auto deploy script"; git push
+        git add ${VALUE_FILE}
+        if git diff --staged --quiet; then
+          echo "No changes, skipping commit"
+        else
+          git commit -m "Update image tag by auto deploy script"
+          git push
+        fi
 
     - name: Discord notification end
       if: always()
