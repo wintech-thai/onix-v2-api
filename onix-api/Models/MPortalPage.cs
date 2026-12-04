@@ -62,6 +62,9 @@ namespace Its.Onix.Api.Models
         [Column("redirect_url_value")]
         public string? RedirectUrlValue { get; set; } /* Direct: URL ตรงๆ, Parameter: ชื่อ parameter ที่ Mikrotik ส่งมา */
 
+        [Column("expire_minute")]
+        public int? ExpireMinute { get; set; } /* อายุ session ที่ login ผ่าน portal นี้ (นาที) */
+
         [Column("created_date")]
         public DateTime? CreatedDate { get; set; }
 
@@ -71,6 +74,7 @@ namespace Its.Onix.Api.Models
             CreatedDate = DateTime.UtcNow;
             IsEnabled = true;
             IsDefault = false;
+            ExpireMinute = 60;
         }
     }
 }

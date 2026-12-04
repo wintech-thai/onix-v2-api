@@ -119,6 +119,41 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
+        public async Task<MVPortalSession> RejectPortalSession(string orgId, string portalSessionId, string? reason)
+        {
+            var r = new MVPortalSession() { Status = "OK", Description = "Success" };
+
+            var trimmedReason = reason?.Trim();
+            if (string.IsNullOrEmpty(trimmedReason))
+            {
+                r.Status = "REASON_REQUIRED";
+                r.Description = "Rejection reason is required";
+                return r;
+            }
+
+            repository!.SetCustomOrgId(orgId);
+            var existing = await repository!.GetPortalSessionById(portalSessionId);
+
+            if (existing == null)
+            {
+                r.Status = "NOTFOUND";
+                r.Description = $"Portal Session ID [{portalSessionId}] not found";
+                return r;
+            }
+
+            if (existing.Status != "Pending")
+            {
+                r.Status = "NOT_EDITABLE";
+                r.Description = $"Portal session is already [{existing.Status}] and cannot be rejected";
+                return r;
+            }
+
+            var updated = await repository!.RejectPortalSessionById(portalSessionId, trimmedReason);
+
+            r.PortalSession = updated;
+            return r;
+        }
+
         //เรียกจาก OrgUser-level route แล้ว ผ่าน auth (key) ที่ GenericRbacHandler เช็คให้แล้วตอนนี้ว่ามีสิทธิ์เรียก API นี้จริง
         //apiKeyId คือ key ที่ auth ผ่านมาแล้ว (Temp-Identity-Id) เอามาเช็คแค่ว่าเป็นของ portal page นี้โดยเฉพาะ ไม่ใช่ portal page อื่นในองค์กรเดียวกัน
         public async Task<MVPortalSession> AddPortalSession(string orgId, string? code, string? apiKeyId, Dictionary<string, string> parameters)
@@ -207,6 +242,7 @@ namespace Its.Onix.Api.Services
                 ParametersJson = JsonSerializer.Serialize(parameters),
                 Status = keyStatus == "OK" ? "Pending" : "Failed",
                 StatusDesc = keyStatus == "OK" ? null : $"{keyStatus} - {keyDesc}",
+                ExpiredDate = keyStatus == "OK" ? DateTime.UtcNow.AddMinutes(portalPage.ExpireMinute ?? 60) : null,
             };
 
             var saved = await repository!.AddPortalSession(newSession);

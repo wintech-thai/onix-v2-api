@@ -12,6 +12,9 @@ namespace Its.Onix.Api.Services
         public Task<MVPortalSession> GetPortalSessionById(string orgId, string portalSessionId);
         public Task<MVPortalSession> UpdatePortalSessionStatusById(string orgId, string portalSessionId, string status, string? statusDesc);
 
+        //Admin-only, อนุญาตแค่ตอน status ยังเป็น Pending
+        public Task<MVPortalSession> RejectPortalSession(string orgId, string portalSessionId, string? reason);
+
         //เรียกจากหน้า portal page จริง ๆ เวลา Mikrotik/ผู้ใช้เปิดเข้ามา - OrgUser-level route, auth ด้วย api key ผ่าน Basic auth
         public Task<MVPortalSession> AddPortalSession(string orgId, string? code, string? apiKeyId, Dictionary<string, string> parameters);
 

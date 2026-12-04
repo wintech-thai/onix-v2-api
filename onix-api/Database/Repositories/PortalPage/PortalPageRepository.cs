@@ -38,6 +38,7 @@ namespace Its.Onix.Api.Database.Repositories
                     Language = pp.Language ?? "Thai", //ของเก่า null/empty ให้มองเป็น Thai เสมอ
                     RedirectUrlMode = pp.RedirectUrlMode,
                     RedirectUrlValue = pp.RedirectUrlValue,
+                    ExpireMinute = pp.ExpireMinute,
                     CreatedDate = pp.CreatedDate,
                 };
 
@@ -158,6 +159,7 @@ namespace Its.Onix.Api.Database.Repositories
                 result.Language = portalPage.Language;
                 result.RedirectUrlMode = portalPage.RedirectUrlMode;
                 result.RedirectUrlValue = portalPage.RedirectUrlValue;
+                result.ExpireMinute = portalPage.ExpireMinute;
 
                 await context!.SaveChangesAsync();
 

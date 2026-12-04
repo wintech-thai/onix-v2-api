@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Its.Onix.Api.Services;
 using Its.Onix.Api.ViewsModels;
+using Its.Onix.Api.Models;
 
 namespace Its.Onix.Api.Controllers
 {
@@ -52,6 +53,15 @@ namespace Its.Onix.Api.Controllers
         public async Task<IActionResult> GetPortalSessionById(string portalSessionId)
         {
             var result = await svc.GetPortalSessionById("global", portalSessionId);
+            return Ok(result);
+        }
+
+        [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/global/action/RejectPortalSessionById/{portalSessionId}")]
+        public async Task<IActionResult> RejectPortalSessionById(string portalSessionId, [FromBody] MPortalSession request)
+        {
+            var result = await svc.RejectPortalSession("global", portalSessionId, request.StatusDesc);
             return Ok(result);
         }
     }
