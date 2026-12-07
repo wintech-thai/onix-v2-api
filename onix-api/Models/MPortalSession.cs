@@ -36,7 +36,7 @@ namespace Its.Onix.Api.Models
         public string? ParametersJson { get; set; } /* เก็บ parameter ทั้งหมดที่ส่งเข้ามาทางหน้า portal แบบ dynamic (form/query) */
 
         [Column("status")]
-        public string? Status { get; set; } /* Pending, Failed, Authorized */
+        public string? Status { get; set; } /* Pending, Failed, Authorized, Rejected */
 
         [Column("status_desc")]
         public string? StatusDesc { get; set; } /* เหตุผล เช่น ตอน Failed เพราะ api key ไม่ถูก */
@@ -49,6 +49,9 @@ namespace Its.Onix.Api.Models
 
         [Column("login_date")]
         public DateTime? LoginDate { get; set; } /* stamp ตอน status เปลี่ยนเป็น Authorized */
+
+        [Column("expired_date")]
+        public DateTime? ExpiredDate { get; set; } /* คำนวณตอน add session จาก PortalPage.ExpireMinute */
 
         public MPortalSession()
         {

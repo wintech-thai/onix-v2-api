@@ -141,5 +141,27 @@ namespace Its.Onix.Api.Database.Repositories
 
             return result;
         }
+
+        public async Task<MPortalSession?> RejectPortalSessionById(string portalSessionId, string reason)
+        {
+            var id = Guid.Parse(portalSessionId);
+            var query = context!.PortalSessions!.Where(x => x.PortalSessionId!.Equals(id));
+
+            if (orgId != "global")
+            {
+                query = query.Where(x => x.OrgId!.Equals(orgId));
+            }
+
+            var result = await query.FirstOrDefaultAsync();
+
+            if (result != null)
+            {
+                result.Status = "Rejected";
+                result.StatusDesc = reason;
+                await context!.SaveChangesAsync();
+            }
+
+            return result;
+        }
     }
 }

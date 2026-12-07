@@ -4418,6 +4418,10 @@ namespace onix.api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
 
+                    b.Property<int?>("ExpireMinute")
+                        .HasColumnType("integer")
+                        .HasColumnName("expire_minute");
+
                     b.Property<bool?>("IsDefault")
                         .HasColumnType("boolean")
                         .HasColumnName("is_default");
@@ -4631,6 +4635,10 @@ namespace onix.api.Migrations
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
+
+                    b.Property<DateTime?>("ExpiredDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expired_date");
 
                     b.Property<string>("GoogleClaimsJson")
                         .HasColumnType("text")
