@@ -134,5 +134,59 @@ namespace Its.Onix.Api.Controllers
             var result = await svc.DeleteRealmUserById(id, realmUserId);
             return Ok(result);
         }
+
+        [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/{id}/action/GetBlacklistUsers/{realmId}")]
+        public async Task<IActionResult> GetBlacklistUsers(string id, string realmId, [FromBody] VMPortalBlacklistUser param)
+        {
+            var result = await svc.GetBlacklistUsers(id, realmId, param);
+            return Ok(result);
+        }
+
+        [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/{id}/action/GetBlacklistUserCount/{realmId}")]
+        public async Task<IActionResult> GetBlacklistUserCount(string id, string realmId, [FromBody] VMPortalBlacklistUser param)
+        {
+            var result = await svc.GetBlacklistUserCount(id, realmId, param);
+            return Ok(result);
+        }
+
+        [ExcludeFromCodeCoverage]
+        [HttpGet]
+        [Route("org/{id}/action/GetBlacklistUserById/{blacklistUserId}")]
+        public async Task<IActionResult> GetBlacklistUserById(string id, string blacklistUserId)
+        {
+            var result = await svc.GetBlacklistUserById(id, blacklistUserId);
+            return Ok(result);
+        }
+
+        [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/{id}/action/AddBlacklistUser/{realmId}")]
+        public async Task<IActionResult> AddBlacklistUser(string id, string realmId, [FromBody] MPortalBlacklistUser request)
+        {
+            var result = await svc.AddBlacklistUser(id, realmId, request);
+            return Ok(result);
+        }
+
+        [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/{id}/action/UpdateBlacklistUserById/{blacklistUserId}")]
+        public async Task<IActionResult> UpdateBlacklistUserById(string id, string blacklistUserId, [FromBody] MPortalBlacklistUser request)
+        {
+            var result = await svc.UpdateBlacklistUserById(id, blacklistUserId, request);
+            return Ok(result);
+        }
+
+        [ExcludeFromCodeCoverage]
+        [HttpDelete]
+        [Route("org/{id}/action/DeleteBlacklistUserById/{blacklistUserId}")]
+        public async Task<IActionResult> DeleteBlacklistUserById(string id, string blacklistUserId)
+        {
+            var result = await svc.DeleteBlacklistUserById(id, blacklistUserId);
+            return Ok(result);
+        }
     }
 }

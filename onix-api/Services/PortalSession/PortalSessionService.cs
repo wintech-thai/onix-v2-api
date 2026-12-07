@@ -154,8 +154,7 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
-        //เรียกจาก OrgUser-level route แล้ว ผ่าน auth (key) ที่ GenericRbacHandler เช็คให้แล้วตอนนี้ว่ามีสิทธิ์เรียก API นี้จริง
-        //apiKeyId คือ key ที่ auth ผ่านมาแล้ว (Temp-Identity-Id) เอามาเช็คแค่ว่าเป็นของ portal page นี้โดยเฉพาะ ไม่ใช่ portal page อื่นในองค์กรเดียวกัน
+        //apiKeyId เช็คแค่ว่าเป็นของ portal page นี้ ไม่ใช่ portal page อื่นในองค์กรเดียวกัน
         public async Task<MVPortalSession> AddPortalSession(string orgId, string? code, string? apiKeyId, Dictionary<string, string> parameters)
         {
             var r = new MVPortalSession() { Status = "OK", Description = "Success" };
@@ -247,6 +246,15 @@ namespace Its.Onix.Api.Services
 
             var saved = await repository!.AddPortalSession(newSession);
 
+            //cache parameter ไว้ให้ internal page (public) อ่านตอน render โดยไม่ต้องแตะ DB
+            if (keyStatus == "OK" && saved?.PortalSessionId != null)
+            {
+                await _redis.SetObjectAsync(
+                    CacheHelper.CreatePortalSessionParamsKey(orgId, saved.PortalSessionId.ToString()!),
+                    parameters,
+                    TimeSpan.FromMinutes((portalPage.ExpireMinute ?? 60) + 15));
+            }
+
             r.PortalPage = portalPage;
             r.PortalSession = saved;
             return r;
@@ -273,8 +281,25 @@ namespace Its.Onix.Api.Services
             return page.RedirectUrlValue;
         }
 
-        //เรียกจากหน้า login portal (Native) ตอนผู้ใช้กรอก user/password - OrgUser-level route, auth ด้วย api key ผ่าน Basic auth เหมือน AddPortalSession
-        public async Task<MVPortalSession> VerifyNativeLogin(string orgId, string portalSessionId, string userName, string password)
+        //URL ของ internal page (public) ใช้ OTP แทน
+        private static string BuildInternalPageUrl(string domain, string otp) =>
+            $"https://{domain.Trim().TrimEnd('/')}/public-api/PortalPageRedirect/action/Render?otp={Uri.EscapeDataString(otp)}";
+
+        //มี RedirectHtmlTemplate ให้ไปทาง internal page, ไม่งั้น fallback ไป ResolveRedirectUrl เดิม
+        private async Task<string?> ComputeRedirectUrl(MPortalPage page, string orgId, string portalSessionId, string? parametersJson, string? domain)
+        {
+            if (!string.IsNullOrEmpty(page.RedirectHtmlTemplate) && !string.IsNullOrWhiteSpace(domain))
+            {
+                var otp = GenerateOtp();
+                await _redis.SetAsync(CacheHelper.CreatePortalPageRedirectOtpKey(otp), portalSessionId, TimeSpan.FromMinutes(10));
+                return BuildInternalPageUrl(domain, otp);
+            }
+
+            return ResolveRedirectUrl(page, parametersJson);
+        }
+
+        //เรียกจากหน้า login portal (Native) ตอนผู้ใช้กรอก user/password
+        public async Task<MVPortalSession> VerifyNativeLogin(string orgId, string portalSessionId, string userName, string password, string? domain = null)
         {
             var r = new MVPortalSession() { Status = "OK", Description = "Success" };
 
@@ -314,7 +339,7 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
-            var redirectUrl = ResolveRedirectUrl(page, session.ParametersJson);
+            var redirectUrl = await ComputeRedirectUrl(page, orgId, portalSessionId, session.ParametersJson, domain);
             var updatedSession = await repository!.UpdatePortalSessionStatusById(portalSessionId, "Authorized", null, userName);
 
             r.PortalSession = updatedSession;
@@ -404,6 +429,7 @@ namespace Its.Onix.Api.Services
                 ClientSecret = realm.GoogleClientSecret,
                 RedirectUri = redirectUri,
                 Nonce = nonce,
+                Domain = domain,
             };
 
             //TTL 1 ชม., key = OTP (state)
@@ -549,15 +575,96 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
-            var email = jwt.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
             var claimsJson = JsonSerializer.Serialize(jwt.Claims.ToDictionary(c => c.Type, c => c.Value));
 
-            var redirectUrl = page != null ? ResolveRedirectUrl(page, session.ParametersJson) : null;
-            var updatedSession = await repository!.UpdatePortalSessionStatusById(oauthState.PortalSessionId!, "Authorized", null, email, claimsJson);
+            var realmResult = page?.RealmId != null
+                ? await _portalRealmService.GetRealmById(oauthState.OrgId!, page.RealmId.ToString()!)
+                : null;
+            var usernameClaimName = realmResult?.Realm?.UsernameClaimName ?? "email";
+            var userName = jwt.Claims.FirstOrDefault(c => c.Type == usernameClaimName)?.Value;
+
+            var (allowed, rejectReason) = page?.RealmId != null
+                ? await _portalRealmService.CheckAuthUserAllowed(oauthState.OrgId!, page.RealmId.ToString()!, userName)
+                : (true, (string?)null);
+
+            if (!allowed)
+            {
+                await repository!.UpdatePortalSessionStatusById(oauthState.PortalSessionId!, "Failed", rejectReason, userName, claimsJson);
+
+                r.Status = "ERROR_USER_NOT_ALLOWED";
+                r.Description = rejectReason ?? "This Google account is not allowed to sign in";
+                return r;
+            }
+
+            var redirectUrl = page != null
+                ? await ComputeRedirectUrl(page, oauthState.OrgId!, oauthState.PortalSessionId!, session.ParametersJson, oauthState.Domain)
+                : null;
+            var updatedSession = await repository!.UpdatePortalSessionStatusById(oauthState.PortalSessionId!, "Authorized", null, userName, claimsJson);
 
             r.PortalSession = updatedSession;
             r.RedirectUrl = redirectUrl;
             return r;
+        }
+
+        //map ชื่อ token ใน template -> ชื่อ parameter จริงที่ Mikrotik ส่งมา
+        private static readonly Dictionary<string, string> KnownPortalParameterTokens = new(StringComparer.Ordinal)
+        {
+            ["link-orig"] = "link-org",
+            ["link-login-only"] = "link-login-only",
+        };
+
+        private static readonly System.Text.RegularExpressions.Regex PortalParameterTokenRegex =
+            new(@"\$\(([\w\-]+)\)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        //render internal page (public) ตอน Mikrotik เปิดหน้านี้หลัง login สำเร็จ
+        public async Task<(string? Html, string? Error)> RenderInternalPage(string otp)
+        {
+            if (string.IsNullOrWhiteSpace(otp))
+            {
+                return (null, "Missing otp");
+            }
+
+            var portalSessionId = await _redis.GetAsync(CacheHelper.CreatePortalPageRedirectOtpKey(otp));
+            if (string.IsNullOrEmpty(portalSessionId))
+            {
+                return (null, "This link has expired or is invalid, please sign in again");
+            }
+
+            repository!.SetCustomOrgId("global");
+            var session = await repository!.GetPortalSessionById(portalSessionId);
+            if (session == null || string.IsNullOrEmpty(session.OrgId))
+            {
+                return (null, "Session not found");
+            }
+
+            var page = !string.IsNullOrEmpty(session.PortalPageCode)
+                ? await _portalPageService.GetPortalPageByCodeForPublic(session.OrgId, session.PortalPageCode)
+                : null;
+
+            if (page == null || string.IsNullOrEmpty(page.RedirectHtmlTemplate))
+            {
+                return (null, "Redirect page is not configured");
+            }
+
+            var mikrotikParams = await _redis.GetObjectAsync<Dictionary<string, string>>(
+                CacheHelper.CreatePortalSessionParamsKey(session.OrgId, portalSessionId)) ?? new Dictionary<string, string>();
+
+            var html = page.RedirectHtmlTemplate
+                .Replace("RADIUS_USERNAME", "user")
+                .Replace("RADIUS_PASSWORD", "password");
+
+            html = PortalParameterTokenRegex.Replace(html, match =>
+            {
+                var tokenName = match.Groups[1].Value;
+                if (!KnownPortalParameterTokens.TryGetValue(tokenName, out var mikrotikParamName))
+                {
+                    return match.Value; //token ไม่รู้จัก ไม่แทนที่
+                }
+
+                return mikrotikParams.TryGetValue(mikrotikParamName, out var paramValue) ? paramValue : match.Value;
+            });
+
+            return (html, null);
         }
     }
 }

@@ -91,6 +91,7 @@ namespace Its.Onix.Api.Controllers
         {
             public string? UserName { get; set; }
             public string? Password { get; set; }
+            public string? Domain { get; set; }
         }
 
         // org-id = OrgCustomId - เรียกจากหน้า login-portal ตอนผู้ใช้กรอก user/password - auth ด้วย api key ผ่าน Basic auth เหมือน AddPortalSession
@@ -99,7 +100,7 @@ namespace Its.Onix.Api.Controllers
         [Route("org/{id}/action/VerifyNativeLogin/{portalSessionId}")]
         public async Task<IActionResult> VerifyNativeLogin(string id, string portalSessionId, [FromBody] VerifyNativeLoginRequest request)
         {
-            var result = await svc.VerifyNativeLogin(id, portalSessionId, request.UserName ?? "", request.Password ?? "");
+            var result = await svc.VerifyNativeLogin(id, portalSessionId, request.UserName ?? "", request.Password ?? "", request.Domain);
             return Ok(result);
         }
 

@@ -24,5 +24,15 @@ namespace Its.Onix.Api.Services
         //ใช้จากหน้า login portal (Native) เช็ค username/password ของ realm user แล้วอัปเดต last seen ถ้าถูก
         public Task<MVPortalRealmUser> VerifyRealmUserLogin(string orgId, string realmId, string userName, string password);
         public Task<MVPortalRealmUser> DeleteRealmUserById(string orgId, string realmUserId);
+
+        public Task<IEnumerable<MPortalBlacklistUser>> GetBlacklistUsers(string orgId, string realmId, VMPortalBlacklistUser param);
+        public Task<int> GetBlacklistUserCount(string orgId, string realmId, VMPortalBlacklistUser param);
+        public Task<MVPortalBlacklistUser> GetBlacklistUserById(string orgId, string blacklistUserId);
+        public Task<MVPortalBlacklistUser> AddBlacklistUser(string orgId, string realmId, MPortalBlacklistUser user);
+        public Task<MVPortalBlacklistUser> UpdateBlacklistUserById(string orgId, string blacklistUserId, MPortalBlacklistUser user);
+        public Task<MVPortalBlacklistUser> DeleteBlacklistUserById(string orgId, string blacklistUserId);
+
+        //ใช้จาก Google callback เช็ค allowlist/blacklist ตาม realm.AllowAllAuthUsers - username ที่ส่งมาคือค่าที่ดึงจาก claim ตาม realm.UsernameClaimName แล้ว
+        public Task<(bool Allowed, string? RejectReason)> CheckAuthUserAllowed(string orgId, string realmId, string? userName);
     }
 }

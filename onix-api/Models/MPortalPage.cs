@@ -62,6 +62,9 @@ namespace Its.Onix.Api.Models
         [Column("redirect_url_value")]
         public string? RedirectUrlValue { get; set; } /* Direct: URL ตรงๆ, Parameter: ชื่อ parameter ที่ Mikrotik ส่งมา */
 
+        [Column("redirect_html_template")]
+        public string? RedirectHtmlTemplate { get; set; } /* ถ้ามีค่านี้ ใช้แทน RedirectUrlMode/RedirectUrlValue */
+
         [Column("expire_minute")]
         public int? ExpireMinute { get; set; } /* อายุ session ที่ login ผ่าน portal นี้ (นาที) */
 

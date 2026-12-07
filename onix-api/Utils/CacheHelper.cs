@@ -197,6 +197,20 @@ namespace Its.Onix.Api.Utils
             return key;
         }
 
+        public static string CreatePortalPageRedirectOtpKey(string otp)
+        {
+            string environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Local";
+            var key = $"PortalPageRedirectOtp:{environment}:{otp}";
+            return key;
+        }
+
+        public static string CreatePortalSessionParamsKey(string orgId, string portalSessionId)
+        {
+            string environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Local";
+            var key = $"PortalSessionParams:{environment}:{orgId}:{portalSessionId}";
+            return key;
+        }
+
         public static string CreateScanItemActionKey(string orgId)
         {
             //TODO : Use environment as key component

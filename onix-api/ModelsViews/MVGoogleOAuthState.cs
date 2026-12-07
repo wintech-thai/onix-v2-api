@@ -9,5 +9,6 @@ namespace Its.Onix.Api.ModelsViews
         public string? ClientSecret { get; set; }
         public string? RedirectUri { get; set; } /* ต้องตรงกับตอน authorize */
         public string? Nonce { get; set; }
+        public string? Domain { get; set; } /* ใช้ build URL ของ internal page */
     }
 }

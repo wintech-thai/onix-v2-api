@@ -348,5 +348,151 @@ namespace Its.Onix.Api.Services
             r.RealmUser = result;
             return r;
         }
+
+        public async Task<IEnumerable<MPortalBlacklistUser>> GetBlacklistUsers(string orgId, string realmId, VMPortalBlacklistUser param)
+        {
+            repository!.SetCustomOrgId(orgId);
+            return await repository!.GetBlacklistUsers(realmId, param);
+        }
+
+        public Task<int> GetBlacklistUserCount(string orgId, string realmId, VMPortalBlacklistUser param)
+        {
+            repository!.SetCustomOrgId(orgId);
+            return repository!.GetBlacklistUserCount(realmId, param);
+        }
+
+        public async Task<MVPortalBlacklistUser> GetBlacklistUserById(string orgId, string blacklistUserId)
+        {
+            var r = new MVPortalBlacklistUser() { Status = "OK", Description = "Success" };
+
+            repository!.SetCustomOrgId(orgId);
+            var result = await repository!.GetBlacklistUserById(blacklistUserId);
+
+            if (result == null)
+            {
+                r.Status = "NOTFOUND";
+                r.Description = $"Blacklist User ID [{blacklistUserId}] not found";
+                return r;
+            }
+
+            r.BlacklistUser = result;
+            return r;
+        }
+
+        public async Task<MVPortalBlacklistUser> AddBlacklistUser(string orgId, string realmId, MPortalBlacklistUser user)
+        {
+            var r = new MVPortalBlacklistUser() { Status = "OK", Description = "Success" };
+
+            if (string.IsNullOrWhiteSpace(user.UserName))
+            {
+                r.Status = "ERROR_VALIDATION_USERNAME";
+                r.Description = "Username is required";
+                return r;
+            }
+
+            repository!.SetCustomOrgId(orgId);
+
+            var realm = await repository!.GetRealmById(realmId);
+            if (realm == null)
+            {
+                r.Status = "NOTFOUND";
+                r.Description = $"Realm ID [{realmId}] not found";
+                return r;
+            }
+
+            var existing = await repository!.GetBlacklistUserByUserName(realmId, user.UserName!);
+            if (existing != null)
+            {
+                r.Status = "USERNAME_DUPLICATE";
+                r.Description = $"Username [{user.UserName}] already exists in this realm's blacklist";
+                return r;
+            }
+
+            user.RealmId = realm.RealmId;
+
+            var result = await repository!.AddBlacklistUser(user);
+
+            r.BlacklistUser = result;
+            return r;
+        }
+
+        public async Task<MVPortalBlacklistUser> UpdateBlacklistUserById(string orgId, string blacklistUserId, MPortalBlacklistUser user)
+        {
+            var r = new MVPortalBlacklistUser() { Status = "OK", Description = "Success" };
+
+            repository!.SetCustomOrgId(orgId);
+            var result = await repository!.UpdateBlacklistUserById(blacklistUserId, user);
+
+            if (result == null)
+            {
+                r.Status = "NOTFOUND";
+                r.Description = $"Blacklist User ID [{blacklistUserId}] not found";
+                return r;
+            }
+
+            r.BlacklistUser = result;
+            return r;
+        }
+
+        public async Task<MVPortalBlacklistUser> DeleteBlacklistUserById(string orgId, string blacklistUserId)
+        {
+            var r = new MVPortalBlacklistUser() { Status = "OK", Description = "Success" };
+
+            repository!.SetCustomOrgId(orgId);
+            var result = await repository!.DeleteBlacklistUserById(blacklistUserId);
+
+            if (result == null)
+            {
+                r.Status = "NOTFOUND";
+                r.Description = $"Blacklist User ID [{blacklistUserId}] not found";
+                return r;
+            }
+
+            r.BlacklistUser = result;
+            return r;
+        }
+
+        //blacklist เช็คทุกกรณี, allowlist เช็คเฉพาะตอน AllowAllAuthUsers = false
+        public async Task<(bool Allowed, string? RejectReason)> CheckAuthUserAllowed(string orgId, string realmId, string? userName)
+        {
+            if (string.IsNullOrWhiteSpace(userName))
+            {
+                return (false, "USERNAME_CLAIM_NOT_FOUND - configured username claim was not present in the id token");
+            }
+
+            repository!.SetCustomOrgId(orgId);
+
+            var realm = await repository!.GetRealmById(realmId);
+            var allowAll = realm?.AllowAllAuthUsers ?? true;
+
+            if (!allowAll)
+            {
+                var allowlisted = await repository!.GetRealmUserByUserName(realmId, userName);
+                if (allowlisted == null)
+                {
+                    return (false, "USER_NOT_IN_ALLOWLIST - username is not in this realm's allowlist");
+                }
+
+                if (allowlisted.IsEnabled != true)
+                {
+                    //เช็คต่อเพื่อ reason ที่ชัดเจนกว่าถ้าโดน blacklist ด้วย
+                    var blacklistedWhileDisabled = await repository!.GetBlacklistUserByUserName(realmId, userName);
+                    if (blacklistedWhileDisabled != null)
+                    {
+                        return (false, "USER_BLACKLISTED - username is in this realm's blacklist");
+                    }
+
+                    return (false, "USER_DISABLED - username is in the allowlist but disabled");
+                }
+            }
+
+            var blacklisted = await repository!.GetBlacklistUserByUserName(realmId, userName);
+            if (blacklisted != null)
+            {
+                return (false, "USER_BLACKLISTED - username is in this realm's blacklist");
+            }
+
+            return (true, null);
+        }
     }
 }
