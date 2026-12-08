@@ -159,6 +159,7 @@ namespace Its.Onix.Api.Database.Repositories
                 result.Language = portalPage.Language;
                 result.RedirectUrlMode = portalPage.RedirectUrlMode;
                 result.RedirectUrlValue = portalPage.RedirectUrlValue;
+                result.RedirectHtmlTemplate = portalPage.RedirectHtmlTemplate;
                 result.ExpireMinute = portalPage.ExpireMinute;
 
                 await context!.SaveChangesAsync();
