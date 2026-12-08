@@ -433,7 +433,7 @@ namespace Its.Onix.Api.Services
             };
 
             //TTL 1 ชม., key = OTP (state)
-            await _redis.SetObjectAsync($"GoogleOAuth:{otp}", oauthState, TimeSpan.FromHours(1));
+            await _redis.SetObjectAsync(CacheHelper.CreateGoogleOAuthStateKey(otp), oauthState, TimeSpan.FromHours(1));
 
             var qs = $"client_id={Uri.EscapeDataString(realm.GoogleClientId)}" +
                      $"&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
@@ -458,7 +458,7 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
-            var redisKey = $"GoogleOAuth:{state}";
+            var redisKey = CacheHelper.CreateGoogleOAuthStateKey(state);
             var oauthState = await _redis.GetObjectAsync<MVGoogleOAuthState>(redisKey);
 
             if (oauthState == null)
