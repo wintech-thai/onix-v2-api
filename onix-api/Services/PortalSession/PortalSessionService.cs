@@ -606,15 +606,22 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
-        //map ชื่อ token ใน template -> ชื่อ parameter จริงที่ Mikrotik ส่งมา
+        //map ชื่อ token $(portal.xxx) ใน template -> ชื่อ parameter จริงที่ Mikrotik ส่งมา
         private static readonly Dictionary<string, string> KnownPortalParameterTokens = new(StringComparer.Ordinal)
         {
-            ["link-orig"] = "link-org",
-            ["link-login-only"] = "link-login-only",
+            ["portal.link-org"] = "link-org",
+            ["portal.link-login-only"] = "link-login-only",
+        };
+
+        //$(radius.xxx) ค่า placeholder ไปก่อน อนาคตจะออกใบงานอีกทีว่าต้องดึงค่าจริงยังไง
+        private static readonly Dictionary<string, string> RadiusPlaceholderTokens = new(StringComparer.Ordinal)
+        {
+            ["radius.username"] = "user",
+            ["radius.password"] = "password",
         };
 
         private static readonly System.Text.RegularExpressions.Regex PortalParameterTokenRegex =
-            new(@"\$\(([\w\-]+)\)", System.Text.RegularExpressions.RegexOptions.Compiled);
+            new(@"\$\(([\w.\-]+)\)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
         //render internal page (public) ตอน Mikrotik เปิดหน้านี้หลัง login สำเร็จ
         public async Task<(string? Html, string? Error)> RenderInternalPage(string otp)
@@ -649,13 +656,15 @@ namespace Its.Onix.Api.Services
             var mikrotikParams = await _redis.GetObjectAsync<Dictionary<string, string>>(
                 CacheHelper.CreatePortalSessionParamsKey(session.OrgId, portalSessionId)) ?? new Dictionary<string, string>();
 
-            var html = page.RedirectHtmlTemplate
-                .Replace("RADIUS_USERNAME", "user")
-                .Replace("RADIUS_PASSWORD", "password");
-
-            html = PortalParameterTokenRegex.Replace(html, match =>
+            var html = PortalParameterTokenRegex.Replace(page.RedirectHtmlTemplate, match =>
             {
                 var tokenName = match.Groups[1].Value;
+
+                if (RadiusPlaceholderTokens.TryGetValue(tokenName, out var radiusValue))
+                {
+                    return radiusValue;
+                }
+
                 if (!KnownPortalParameterTokens.TryGetValue(tokenName, out var mikrotikParamName))
                 {
                     return match.Value; //token ไม่รู้จัก ไม่แทนที่
