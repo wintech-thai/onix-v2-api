@@ -38,6 +38,7 @@ namespace Its.Onix.Api.Database.Repositories
                     Language = pp.Language ?? "Thai", //ของเก่า null/empty ให้มองเป็น Thai เสมอ
                     RedirectUrlMode = pp.RedirectUrlMode,
                     RedirectUrlValue = pp.RedirectUrlValue,
+                    RedirectHtmlTemplate = pp.RedirectHtmlTemplate,
                     ExpireMinute = pp.ExpireMinute,
                     CreatedDate = pp.CreatedDate,
                 };
