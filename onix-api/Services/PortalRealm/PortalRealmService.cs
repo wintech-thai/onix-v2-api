@@ -191,14 +191,6 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
-            var pwdValidation = ValidationUtils.ValidatePassword(user.Password ?? "");
-            if (pwdValidation.Status != "OK")
-            {
-                r.Status = pwdValidation.Status!;
-                r.Description = pwdValidation.Description!;
-                return r;
-            }
-
             repository!.SetCustomOrgId(orgId);
 
             var realm = await repository!.GetRealmById(realmId);
@@ -207,6 +199,19 @@ namespace Its.Onix.Api.Services
                 r.Status = "NOTFOUND";
                 r.Description = $"Realm ID [{realmId}] not found";
                 return r;
+            }
+
+            //Google realm ยืมตารางนี้มาเก็บแค่ allowlist username เฉย ๆ - password จริงคือ password เข้า Google ของผู้ใช้เอง ไม่ต้องเก็บ/validate ที่นี่
+            var isGoogleRealm = (realm.AuthType ?? "").Equals("Google", StringComparison.OrdinalIgnoreCase);
+            if (!isGoogleRealm)
+            {
+                var pwdValidation = ValidationUtils.ValidatePassword(user.Password ?? "");
+                if (pwdValidation.Status != "OK")
+                {
+                    r.Status = pwdValidation.Status!;
+                    r.Description = pwdValidation.Description!;
+                    return r;
+                }
             }
 
             var existing = await repository!.GetRealmUserByUserName(realmId, user.UserName!);
@@ -218,7 +223,7 @@ namespace Its.Onix.Api.Services
             }
 
             user.RealmId = realm.RealmId;
-            user.EncryptedPassword = PasswordHashUtils.HashPassword(user.Password!);
+            user.EncryptedPassword = isGoogleRealm ? null : PasswordHashUtils.HashPassword(user.Password!);
 
             var result = await repository!.AddRealmUser(user);
             result.EncryptedPassword = null;
