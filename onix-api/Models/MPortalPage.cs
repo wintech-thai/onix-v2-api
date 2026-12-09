@@ -53,6 +53,13 @@ namespace Its.Onix.Api.Models
         [NotMapped]
         public string? RealmName { get; set; }
 
+        //เช่นเดียวกับ RealmName - ใช้แค่แสดงผลในหน้า list ว่า realm นี้ allow all users หรือไม่
+        [NotMapped]
+        public string? RealmAuthType { get; set; }
+
+        [NotMapped]
+        public bool? RealmAllowAllAuthUsers { get; set; }
+
         [Column("language")]
         public string? Language { get; set; } /* Thai, English - null/empty ของเก่าให้มองเป็น Thai */
 

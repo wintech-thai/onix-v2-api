@@ -35,6 +35,8 @@ namespace Its.Onix.Api.Database.Repositories
                     ApiCode = pp.ApiCode,
                     RealmId = pp.RealmId,
                     RealmName = realm != null ? realm.RealmName : null,
+                    RealmAuthType = realm != null ? realm.AuthType : null,
+                    RealmAllowAllAuthUsers = realm != null ? realm.AllowAllAuthUsers : null,
                     Language = pp.Language ?? "Thai", //ของเก่า null/empty ให้มองเป็น Thai เสมอ
                     RedirectUrlMode = pp.RedirectUrlMode,
                     RedirectUrlValue = pp.RedirectUrlValue,
