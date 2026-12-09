@@ -14,6 +14,6 @@ namespace Its.Onix.Api.Services
         public List<NameValue> GetMerchantPaymentEndpoints(string orgId, string merchantId);
         public Task<int> GetMerchantCount(string orgId, VMMerchant param);
         public Task<MVMerchant> UpdateMerchantById(string orgId, string merchantId, MMerchant merchant);
-        public Task<MVMerchant?> UpdateMerchantStatusById(string merchantId, string status);
+        public Task<MVMerchant?> UpdateMerchantStatusById(string merchantId, string status, string? statusReason = null);
     }
 }

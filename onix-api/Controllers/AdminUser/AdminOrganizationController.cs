@@ -170,17 +170,17 @@ namespace Its.Onix.Api.Controllers
 
         [HttpPost]
         [Route("org/global/action/EnableOrganizationById/{orgId}")]
-        public async Task<IActionResult> EnableOrganizationById(string orgId)
+        public async Task<IActionResult> EnableOrganizationById(string orgId, [FromBody] MOrganization? request)
         {
-            var result = await _orgSvc.UpdateOrganizationStatus(orgId, "Active");
+            var result = await _orgSvc.UpdateOrganizationStatus(orgId, "Active", request?.StatusReason);
             return Ok(result);
         }
 
         [HttpPost]
         [Route("org/global/action/DisableOrganizationById/{orgId}")]
-        public async Task<IActionResult> DisableOrganizationById(string orgId)
+        public async Task<IActionResult> DisableOrganizationById(string orgId, [FromBody] MOrganization? request)
         {
-            var result = await _orgSvc.UpdateOrganizationStatus(orgId, "Disabled");
+            var result = await _orgSvc.UpdateOrganizationStatus(orgId, "Disabled", request?.StatusReason);
             return Ok(result);
         }
 

@@ -245,12 +245,13 @@ namespace Its.Onix.Api.Database.Repositories
             return org;
         }
 
-        public async Task<MOrganization?> UpdateOrganizationStatus(string status)
+        public async Task<MOrganization?> UpdateOrganizationStatus(string status, string? statusReason)
         {
             var result = await context!.Organizations!.Where(x => x.OrgCustomId!.Equals(orgId)).FirstOrDefaultAsync();
             if (result != null)
             {
                 result.Status = status;
+                result.StatusReason = statusReason;
                 await context.SaveChangesAsync();
             }
 

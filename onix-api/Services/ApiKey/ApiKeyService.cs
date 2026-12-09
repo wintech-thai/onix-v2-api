@@ -66,7 +66,13 @@ namespace Its.Onix.Api.Services
                 status = "DISABLED";
                 description = $"API key for the organization is disabled [{orgId}]";
             }
-            
+            //null/empty ถือว่า Active เพื่อไม่กระทบ data เก่า
+            else if (!string.IsNullOrEmpty(m.OrgStatus) && !m.OrgStatus!.Equals("Active"))
+            {
+                status = "ORGANIZATION_NOT_ACTIVE";
+                description = $"Organization [{orgId}] has status [{m.OrgStatus}]";
+            }
+
             var mv = new MVApiKey()
             {
                 ApiKey = m,

@@ -226,6 +226,14 @@ namespace Its.Onix.Api.Database.Repositories
                 result.LastName = user.LastName;
                 result.Email = user.Email;
 
+                result.AllowedTimeEnabled = user.AllowedTimeEnabled;
+                result.AllowedTimeFrom = user.AllowedTimeFrom;
+                result.AllowedTimeTo = user.AllowedTimeTo;
+                result.BlockedTimeEnabled = user.BlockedTimeEnabled;
+                result.BlockedTimeFrom = user.BlockedTimeFrom;
+                result.BlockedTimeTo = user.BlockedTimeTo;
+                result.LoginTimeZone = user.LoginTimeZone;
+
                 await context!.SaveChangesAsync();
 
                 context.Entry(result).State = EntityState.Detached;

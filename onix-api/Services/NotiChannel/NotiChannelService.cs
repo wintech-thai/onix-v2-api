@@ -38,6 +38,7 @@ namespace Its.Onix.Api.Services
                 new() { Name = "Agent.Ready", Value = "LINE Agent recovered and is ready again" },
                 new() { Name = "MerchantRegistration.Event", Value = "Merchant registration service request event (create/update/approve/reject)" },
                 new() { Name = "SupportCase.Trigger", Value = "Support case event (create/update/status change)" },
+                new() { Name = "PortalSession.Rejected", Value = "Portal session automatically rejected (expired)" },
             };
 
             return list;

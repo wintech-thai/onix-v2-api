@@ -10,7 +10,7 @@ namespace Its.Onix.Api.Database.Repositories
         public Task<List<MOrganization>> GetOrganizations(VMOrganization param);
         public Task<int> GetOrganizationCount(VMOrganization param);
         public Task<MOrganization?> UpdateOrganization(MOrganization org);
-        public Task<MOrganization?> UpdateOrganizationStatus(string status);
+        public Task<MOrganization?> UpdateOrganizationStatus(string status, string? statusReason);
         public MOrganizationUser AddUserToOrganization(MOrganizationUser user);
         public IEnumerable<MOrganizationUser> GetUserAllowedOrganizations(string userName, string orgType);
         public bool IsUserNameExist(string userName);

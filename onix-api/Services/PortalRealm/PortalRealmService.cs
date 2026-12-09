@@ -236,6 +236,22 @@ namespace Its.Onix.Api.Services
         {
             var r = new MVPortalRealmUser() { Status = "OK", Description = "Success" };
 
+            var allowedValidation = ValidationUtils.ValidateTimeOfDayRange(user.AllowedTimeEnabled, user.AllowedTimeFrom, user.AllowedTimeTo);
+            if (allowedValidation.Status != "OK")
+            {
+                r.Status = allowedValidation.Status!;
+                r.Description = allowedValidation.Description!;
+                return r;
+            }
+
+            var blockedValidation = ValidationUtils.ValidateTimeOfDayRange(user.BlockedTimeEnabled, user.BlockedTimeFrom, user.BlockedTimeTo);
+            if (blockedValidation.Status != "OK")
+            {
+                r.Status = blockedValidation.Status!;
+                r.Description = blockedValidation.Description!;
+                return r;
+            }
+
             repository!.SetCustomOrgId(orgId);
             var result = await repository!.UpdateRealmUserById(realmUserId, user);
 
@@ -315,6 +331,14 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
+            var blacklisted = await repository!.GetBlacklistUserByUserName(realmId, userName);
+            if (blacklisted != null)
+            {
+                r.Status = "USER_BLACKLISTED";
+                r.Description = "This user is blacklisted";
+                return r;
+            }
+
             if (user.IsEnabled != true)
             {
                 r.Status = "USER_DISABLED";
@@ -326,6 +350,14 @@ namespace Its.Onix.Api.Services
             {
                 r.Status = "INVALID_CREDENTIALS";
                 r.Description = wrongCredsDesc;
+                return r;
+            }
+
+            var timeCheck = LoginTimePolicyUtils.Check(user);
+            if (!timeCheck.Allowed)
+            {
+                r.Status = "LOGIN_TIME_NOT_ALLOWED";
+                r.Description = timeCheck.RejectReason;
                 return r;
             }
 
@@ -470,9 +502,11 @@ namespace Its.Onix.Api.Services
             var realm = await repository!.GetRealmById(realmId);
             var allowAll = realm?.AllowAllAuthUsers ?? true;
 
+            MPortalRealmUser? allowlisted = null;
+
             if (!allowAll)
             {
-                var allowlisted = await repository!.GetRealmUserByUserName(realmId, userName);
+                allowlisted = await repository!.GetRealmUserByUserName(realmId, userName);
                 if (allowlisted == null)
                 {
                     return (false, "USER_NOT_IN_ALLOWLIST - username is not in this realm's allowlist");
@@ -495,6 +529,17 @@ namespace Its.Onix.Api.Services
             if (blacklisted != null)
             {
                 return (false, "USER_BLACKLISTED - username is in this realm's blacklist");
+            }
+
+            //Allow-all realm ก็ต้องเช็ค time policy ถ้ามี allowlist row
+            allowlisted ??= await repository!.GetRealmUserByUserName(realmId, userName);
+            if (allowlisted != null)
+            {
+                var timeCheck = LoginTimePolicyUtils.Check(allowlisted);
+                if (!timeCheck.Allowed)
+                {
+                    return (false, timeCheck.RejectReason);
+                }
             }
 
             return (true, null);

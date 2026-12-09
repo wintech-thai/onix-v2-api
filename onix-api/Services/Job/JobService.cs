@@ -578,5 +578,30 @@ namespace Its.Onix.Api.Services
             var result = AddJob(orgId, job);
             return result?.Job!;
         }
+
+        public MJob CreatePortalSessionRejectedJob(string orgId, MPortalSession session, string reason)
+        {
+            var job = new MJob()
+            {
+                Name = $"{Guid.NewGuid()}",
+                Description = $"Portal Session Rejected (expired) — Session ID: {session.PortalSessionId}",
+                Type = "PortalSession.Rejected",
+                Status = "Pending",
+                Tags = "PortalSession.Rejected",
+
+                Parameters =
+                [
+                    new NameValue { Name = "EVENT_TYPE", Value = "PortalSession.Rejected" },
+                    new NameValue { Name = "ORG_ID", Value = orgId },
+                    new NameValue { Name = "PORTAL_SESSION_ID", Value = session.PortalSessionId.ToString() },
+                    new NameValue { Name = "PORTAL_PAGE_CODE", Value = session.PortalPageCode },
+                    new NameValue { Name = "USER_NAME", Value = session.UserName },
+                    new NameValue { Name = "STATUS_REASON", Value = reason },
+                ]
+            };
+
+            var result = AddJob(orgId, job);
+            return result?.Job!;
+        }
     }
 }

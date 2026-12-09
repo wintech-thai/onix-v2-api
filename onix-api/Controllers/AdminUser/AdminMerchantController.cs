@@ -165,9 +165,9 @@ namespace Its.Onix.Api.Controllers
         [ExcludeFromCodeCoverage]
         [HttpPost]
         [Route("org/global/action/EnableMerchantById/{merchantId}")]
-        public async Task<IActionResult> EnableMerchantById(string merchantId)
+        public async Task<IActionResult> EnableMerchantById(string merchantId, [FromBody] VMStatusReason? request)
         {
-            var result = await svc.UpdateMerchantStatusById(merchantId, "Active");
+            var result = await svc.UpdateMerchantStatusById(merchantId, "Active", request?.StatusReason);
 
             Response.Headers.Append("CUST_STATUS", result!.Status);
             return Ok(result);
@@ -176,9 +176,9 @@ namespace Its.Onix.Api.Controllers
         [ExcludeFromCodeCoverage]
         [HttpPost]
         [Route("org/global/action/DisableMerchantById/{merchantId}")]
-        public async Task<IActionResult> DisableMerchantById(string merchantId)
+        public async Task<IActionResult> DisableMerchantById(string merchantId, [FromBody] VMStatusReason? request)
         {
-            var result = await svc.UpdateMerchantStatusById(merchantId, "Disabled");
+            var result = await svc.UpdateMerchantStatusById(merchantId, "Disabled", request?.StatusReason);
 
             Response.Headers.Append("CUST_STATUS", result!.Status);
             return Ok(result);

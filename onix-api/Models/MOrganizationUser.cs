@@ -65,6 +65,9 @@ namespace Its.Onix.Api.Models
         public string? OrgType { get; set; }
 
         [NotMapped]
+        public string? OrgStatus { get; set; }
+
+        [NotMapped]
         public List<string> Roles { get; set; }
 
         [NotMapped]

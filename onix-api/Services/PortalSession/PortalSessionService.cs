@@ -17,19 +17,22 @@ namespace Its.Onix.Api.Services
         private readonly IPortalRealmService _portalRealmService;
         private readonly IRedisHelper _redis;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IJobService _jobService;
 
         public PortalSessionService(
             IPortalSessionRepository repo,
             IPortalPageService portalPageService,
             IPortalRealmService portalRealmService,
             IRedisHelper redis,
-            IHttpClientFactory httpClientFactory) : base()
+            IHttpClientFactory httpClientFactory,
+            IJobService jobService) : base()
         {
             repository = repo;
             _portalPageService = portalPageService;
             _portalRealmService = portalRealmService;
             _redis = redis;
             _httpClientFactory = httpClientFactory;
+            _jobService = jobService;
         }
 
         //ดึงชื่อ realm ของ portal page มาตอน add session (ไม่มี realm ผูกไว้ก็ให้ null ไปเลย)
@@ -149,6 +152,45 @@ namespace Its.Onix.Api.Services
             }
 
             var updated = await repository!.RejectPortalSessionById(portalSessionId, trimmedReason);
+
+            r.PortalSession = updated;
+            return r;
+        }
+
+        //ใช้โดย portal-session-cleanup.rb เท่านั้น เช็ค ExpiredDate เอง
+        public async Task<MVPortalSession> RejectExpiredPendingPortalSessionById(string orgId, string portalSessionId)
+        {
+            var r = new MVPortalSession() { Status = "OK", Description = "Success" };
+
+            repository!.SetCustomOrgId(orgId);
+            var existing = await repository!.GetPortalSessionById(portalSessionId);
+
+            if (existing == null)
+            {
+                r.Status = "NOTFOUND";
+                r.Description = $"Portal Session ID [{portalSessionId}] not found";
+                return r;
+            }
+
+            if (existing.Status != "Pending")
+            {
+                r.Status = "NOT_EDITABLE";
+                r.Description = $"Portal session is already [{existing.Status}] and cannot be rejected";
+                return r;
+            }
+
+            if (existing.ExpiredDate == null || DateTime.Compare(DateTime.UtcNow, existing.ExpiredDate.Value) < 0)
+            {
+                r.Status = "NOT_EXPIRED_YET";
+                r.Description = $"Portal Session ID [{portalSessionId}] has not expired yet";
+                return r;
+            }
+
+            var reason = "This 'Pending' portal session has expired and will be automatically rejected by the system!!!";
+            var updated = await repository!.RejectPortalSessionById(portalSessionId, reason);
+
+            //Noti channel ของ please-access เป็น global ops ไม่ใช่ per-tenant
+            _jobService.CreatePortalSessionRejectedJob("global", updated!, reason);
 
             r.PortalSession = updated;
             return r;
