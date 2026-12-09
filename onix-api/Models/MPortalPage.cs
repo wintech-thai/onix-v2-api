@@ -53,6 +53,13 @@ namespace Its.Onix.Api.Models
         [NotMapped]
         public string? RealmName { get; set; }
 
+        //เช่นเดียวกับ RealmName - ใช้แค่แสดงผลในหน้า list ว่า realm นี้ allow all users หรือไม่
+        [NotMapped]
+        public string? RealmAuthType { get; set; }
+
+        [NotMapped]
+        public bool? RealmAllowAllAuthUsers { get; set; }
+
         [Column("language")]
         public string? Language { get; set; } /* Thai, English - null/empty ของเก่าให้มองเป็น Thai */
 
@@ -61,6 +68,9 @@ namespace Its.Onix.Api.Models
 
         [Column("redirect_url_value")]
         public string? RedirectUrlValue { get; set; } /* Direct: URL ตรงๆ, Parameter: ชื่อ parameter ที่ Mikrotik ส่งมา */
+
+        [Column("redirect_html_template")]
+        public string? RedirectHtmlTemplate { get; set; } /* ถ้ามีค่านี้ ใช้แทน RedirectUrlMode/RedirectUrlValue */
 
         [Column("expire_minute")]
         public int? ExpireMinute { get; set; } /* อายุ session ที่ login ผ่าน portal นี้ (นาที) */

@@ -25,8 +25,11 @@ namespace Its.Onix.Api.Database.Repositories
                     AuthType = r.AuthType,
                     Description = r.Description,
                     CreatedDate = r.CreatedDate,
+                    AllowAllAuthUsers = r.AllowAllAuthUsers,
+                    UsernameClaimName = r.UsernameClaimName,
                     PortalPageCount = context.PortalPages!.Count(pp => pp.RealmId == r.RealmId),
                     RealmUserCount = context.RealmUsers!.Count(ru => ru.RealmId == r.RealmId),
+                    BlacklistUserCount = context.BlacklistUsers!.Count(bu => bu.RealmId == r.RealmId),
                 };
 
             if (orgId != "global")
@@ -108,6 +111,8 @@ namespace Its.Onix.Api.Database.Repositories
                 //AuthType แก้ไม่ได้หลังสร้างแล้ว ตั้งใจไม่รับค่าจาก realm.AuthType ตรงนี้
                 result.RealmName = realm.RealmName;
                 result.Description = realm.Description;
+                result.AllowAllAuthUsers = realm.AllowAllAuthUsers;
+                result.UsernameClaimName = realm.UsernameClaimName;
 
                 if (result.AuthType == "Google")
                 {
@@ -285,6 +290,107 @@ namespace Its.Onix.Api.Database.Repositories
             if (result != null)
             {
                 context!.RealmUsers!.Remove(result);
+                await context.SaveChangesAsync();
+            }
+
+            return result;
+        }
+
+        private IQueryable<MPortalBlacklistUser> GetBlacklistSelection(string realmId, VMPortalBlacklistUser param)
+        {
+            var id = Guid.Parse(realmId);
+            var query = context!.BlacklistUsers!.Where(x => x.RealmId!.Equals(id));
+
+            if (orgId != "global")
+            {
+                query = query.Where(x => x.OrgId!.Equals(orgId));
+            }
+
+            if (!string.IsNullOrEmpty(param.FullTextSearch))
+            {
+                query = query.Where(x => x.UserName!.Contains(param.FullTextSearch) || (x.Email != null && x.Email.Contains(param.FullTextSearch)));
+            }
+
+            return query;
+        }
+
+        public async Task<List<MPortalBlacklistUser>> GetBlacklistUsers(string realmId, VMPortalBlacklistUser param)
+        {
+            var offset = param.Offset > 0 ? param.Offset - 1 : 0;
+            var limit = param.Limit > 0 ? param.Limit : 0;
+
+            return await GetBlacklistSelection(realmId, param)
+                .OrderByDescending(x => x.CreatedDate)
+                .Skip(offset)
+                .Take(limit)
+                .ToListAsync();
+        }
+
+        public Task<int> GetBlacklistUserCount(string realmId, VMPortalBlacklistUser param)
+        {
+            return GetBlacklistSelection(realmId, param).CountAsync();
+        }
+
+        public Task<MPortalBlacklistUser?> GetBlacklistUserById(string blacklistUserId)
+        {
+            var id = Guid.Parse(blacklistUserId);
+            var query = context!.BlacklistUsers!.Where(x => x.BlacklistUserId!.Equals(id));
+
+            if (orgId != "global")
+            {
+                query = query.Where(x => x.OrgId!.Equals(orgId));
+            }
+
+            return query.FirstOrDefaultAsync();
+        }
+
+        public Task<MPortalBlacklistUser?> GetBlacklistUserByUserName(string realmId, string userName)
+        {
+            var id = Guid.Parse(realmId);
+            return context!.BlacklistUsers!.Where(x => x.RealmId!.Equals(id) && x.UserName!.Equals(userName)).FirstOrDefaultAsync();
+        }
+
+        public async Task<MPortalBlacklistUser> AddBlacklistUser(MPortalBlacklistUser user)
+        {
+            user.OrgId = orgId;
+            user.BlacklistUserId = Guid.NewGuid();
+            user.CreatedDate = DateTime.UtcNow;
+
+            context!.BlacklistUsers!.Add(user);
+            await context.SaveChangesAsync();
+
+            context.Entry(user).State = EntityState.Detached;
+
+            return user;
+        }
+
+        public async Task<MPortalBlacklistUser?> UpdateBlacklistUserById(string blacklistUserId, MPortalBlacklistUser user)
+        {
+            var id = Guid.Parse(blacklistUserId);
+            var result = await context!.BlacklistUsers!.Where(x => x.OrgId!.Equals(orgId) && x.BlacklistUserId!.Equals(id)).FirstOrDefaultAsync();
+
+            if (result != null)
+            {
+                result.FirstName = user.FirstName;
+                result.LastName = user.LastName;
+                result.Email = user.Email;
+
+                await context!.SaveChangesAsync();
+
+                context.Entry(result).State = EntityState.Detached;
+            }
+
+            return result;
+        }
+
+        public async Task<MPortalBlacklistUser?> DeleteBlacklistUserById(string blacklistUserId)
+        {
+            var id = Guid.Parse(blacklistUserId);
+            var result = await context!.BlacklistUsers!.Where(x => x.OrgId!.Equals(orgId) && x.BlacklistUserId!.Equals(id)).FirstOrDefaultAsync();
+
+            if (result != null)
+            {
+                context!.BlacklistUsers!.Remove(result);
                 await context.SaveChangesAsync();
             }
 

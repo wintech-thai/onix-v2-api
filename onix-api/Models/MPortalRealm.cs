@@ -33,6 +33,12 @@ namespace Its.Onix.Api.Models
         [Column("google_client_secret")]
         public string? GoogleClientSecret { get; set; } /* เฉพาะ AuthType = Google */
 
+        [Column("allow_all_auth_users")]
+        public bool? AllowAllAuthUsers { get; set; } /* false = ต้องอยู่ใน allowlist (RealmUsers) ด้วย */
+
+        [Column("username_claim_name")]
+        public string? UsernameClaimName { get; set; } /* claim ใน id token ที่ใช้เทียบ allowlist/blacklist */
+
         [Column("created_date")]
         public DateTime? CreatedDate { get; set; }
 
@@ -40,14 +46,20 @@ namespace Its.Onix.Api.Models
         [NotMapped]
         public int? PortalPageCount { get; set; }
 
-        //นับจาก RealmUsers ที่ผูก realm นี้อยู่ ไม่ persist ลง DB (มีความหมายเฉพาะ realm ที่เป็น Native)
+        //นับจาก RealmUsers ที่ผูก realm นี้อยู่ ไม่ persist ลง DB (allowlist)
         [NotMapped]
         public int? RealmUserCount { get; set; }
+
+        //นับจาก BlacklistUsers ที่ผูก realm นี้อยู่ ไม่ persist ลง DB
+        [NotMapped]
+        public int? BlacklistUserCount { get; set; }
 
         public MPortalRealm()
         {
             RealmId = Guid.NewGuid();
             CreatedDate = DateTime.UtcNow;
+            AllowAllAuthUsers = true; //ตรงกับพฤติกรรมเดิมก่อนมีฟีเจอร์นี้
+            UsernameClaimName = "email";
         }
     }
 }

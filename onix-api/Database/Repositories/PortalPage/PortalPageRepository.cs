@@ -35,9 +35,12 @@ namespace Its.Onix.Api.Database.Repositories
                     ApiCode = pp.ApiCode,
                     RealmId = pp.RealmId,
                     RealmName = realm != null ? realm.RealmName : null,
+                    RealmAuthType = realm != null ? realm.AuthType : null,
+                    RealmAllowAllAuthUsers = realm != null ? realm.AllowAllAuthUsers : null,
                     Language = pp.Language ?? "Thai", //ของเก่า null/empty ให้มองเป็น Thai เสมอ
                     RedirectUrlMode = pp.RedirectUrlMode,
                     RedirectUrlValue = pp.RedirectUrlValue,
+                    RedirectHtmlTemplate = pp.RedirectHtmlTemplate,
                     ExpireMinute = pp.ExpireMinute,
                     CreatedDate = pp.CreatedDate,
                 };
@@ -159,6 +162,7 @@ namespace Its.Onix.Api.Database.Repositories
                 result.Language = portalPage.Language;
                 result.RedirectUrlMode = portalPage.RedirectUrlMode;
                 result.RedirectUrlValue = portalPage.RedirectUrlValue;
+                result.RedirectHtmlTemplate = portalPage.RedirectHtmlTemplate;
                 result.ExpireMinute = portalPage.ExpireMinute;
 
                 await context!.SaveChangesAsync();

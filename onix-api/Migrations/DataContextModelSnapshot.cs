@@ -4391,6 +4391,53 @@ namespace onix.api.Migrations
                     b.ToTable("PointsTxs");
                 });
 
+            modelBuilder.Entity("Its.Onix.Api.Models.MPortalBlacklistUser", b =>
+                {
+                    b.Property<Guid?>("BlacklistUserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("blacklist_user_id");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FirstName")
+                        .HasColumnType("text")
+                        .HasColumnName("first_name");
+
+                    b.Property<string>("LastName")
+                        .HasColumnType("text")
+                        .HasColumnName("last_name");
+
+                    b.Property<string>("OrgId")
+                        .HasColumnType("text")
+                        .HasColumnName("org_id");
+
+                    b.Property<Guid?>("RealmId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("realm_id");
+
+                    b.Property<string>("UserName")
+                        .HasColumnType("text")
+                        .HasColumnName("user_name");
+
+                    b.HasKey("BlacklistUserId");
+
+                    b.HasIndex("OrgId");
+
+                    b.HasIndex("RealmId");
+
+                    b.HasIndex(new[] { "RealmId", "UserName" }, "PortalBlacklistUser_Realm_UserName_Unique")
+                        .IsUnique();
+
+                    b.ToTable("PortalBlacklistUsers");
+                });
+
             modelBuilder.Entity("Its.Onix.Api.Models.MPortalPage", b =>
                 {
                     b.Property<Guid?>("PortalPageId")
@@ -4441,6 +4488,10 @@ namespace onix.api.Migrations
                     b.Property<Guid?>("RealmId")
                         .HasColumnType("uuid")
                         .HasColumnName("realm_id");
+
+                    b.Property<string>("RedirectHtmlTemplate")
+                        .HasColumnType("text")
+                        .HasColumnName("redirect_html_template");
 
                     b.Property<string>("RedirectUrlMode")
                         .HasColumnType("text")
@@ -4524,6 +4575,10 @@ namespace onix.api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("realm_id");
 
+                    b.Property<bool?>("AllowAllAuthUsers")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_all_auth_users");
+
                     b.Property<string>("AuthType")
                         .HasColumnType("text")
                         .HasColumnName("auth_type");
@@ -4551,6 +4606,10 @@ namespace onix.api.Migrations
                     b.Property<string>("RealmName")
                         .HasColumnType("text")
                         .HasColumnName("realm_name");
+
+                    b.Property<string>("UsernameClaimName")
+                        .HasColumnType("text")
+                        .HasColumnName("username_claim_name");
 
                     b.HasKey("RealmId");
 

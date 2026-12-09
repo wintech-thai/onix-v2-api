@@ -25,5 +25,13 @@ namespace Its.Onix.Api.Database.Repositories
         public Task<MPortalRealmUser?> UpdateRealmUserStatusById(string realmUserId, bool isEnabled);
         public Task<MPortalRealmUser?> UpdateRealmUserLastSeenById(string realmUserId);
         public Task<MPortalRealmUser?> DeleteRealmUserById(string realmUserId);
+
+        public Task<List<MPortalBlacklistUser>> GetBlacklistUsers(string realmId, VMPortalBlacklistUser param);
+        public Task<int> GetBlacklistUserCount(string realmId, VMPortalBlacklistUser param);
+        public Task<MPortalBlacklistUser?> GetBlacklistUserById(string blacklistUserId);
+        public Task<MPortalBlacklistUser?> GetBlacklistUserByUserName(string realmId, string userName);
+        public Task<MPortalBlacklistUser> AddBlacklistUser(MPortalBlacklistUser user);
+        public Task<MPortalBlacklistUser?> UpdateBlacklistUserById(string blacklistUserId, MPortalBlacklistUser user);
+        public Task<MPortalBlacklistUser?> DeleteBlacklistUserById(string blacklistUserId);
     }
 }
