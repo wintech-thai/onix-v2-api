@@ -60,6 +60,7 @@ namespace Its.Onix.Api.Database.Repositories
                     Email = org.Email,
                     Phone = org.Phone,
                     Status = org.Status,
+                    StatusReason = org.StatusReason,
                     OrgCreatedDate = org.OrgCreatedDate,
                     PortalPageCount = context.PortalPages!.Count(pp => pp.OrgId == org.OrgCustomId),
                     RealmCount = context.Realms!.Count(r => r.OrgId == org.OrgCustomId),
