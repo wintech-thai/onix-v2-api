@@ -592,7 +592,7 @@ namespace Its.Onix.Api.Services
                 Parameters =
                 [
                     new NameValue { Name = "EVENT_TYPE", Value = "PortalSession.Rejected" },
-                    new NameValue { Name = "ORG_ID", Value = orgId },
+                    new NameValue { Name = "ORG_ID", Value = session.OrgId },
                     new NameValue { Name = "PORTAL_SESSION_ID", Value = session.PortalSessionId.ToString() },
                     new NameValue { Name = "PORTAL_PAGE_CODE", Value = session.PortalPageCode },
                     new NameValue { Name = "USER_NAME", Value = session.UserName },
