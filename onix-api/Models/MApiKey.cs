@@ -59,6 +59,9 @@ namespace Its.Onix.Api.Models
         [NotMapped]
         public string? OrgType { get; set; }
 
+        [NotMapped]
+        public string? OrgStatus { get; set; }
+
 
         public MApiKey()
         {

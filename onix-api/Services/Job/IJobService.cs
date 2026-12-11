@@ -21,5 +21,6 @@ namespace Its.Onix.Api.Services
         public MVJob? CloseBackupJob(string orgId, string jobId);
         public MJob CreateMerchantRegistrationEventJob(string orgId, MServiceRequest sr, string action, string? reason = null);
         public MJob CreateSupportCaseEventJob(string orgId, MCaseManagement cm, string action, string? actionBy = null);
+        public MJob CreatePortalSessionRejectedJob(string orgId, MPortalSession session, string reason);
     }
 }

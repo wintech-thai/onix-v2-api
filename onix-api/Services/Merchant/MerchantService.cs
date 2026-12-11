@@ -555,7 +555,7 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
-        public async Task<MVMerchant?> UpdateMerchantStatusById(string merchantId, string status)
+        public async Task<MVMerchant?> UpdateMerchantStatusById(string merchantId, string status, string? statusReason = null)
         {
             var r = new MVMerchant()
             {
@@ -575,7 +575,7 @@ namespace Its.Onix.Api.Services
             var orgId = result.OrgId;
             _orgRepo!.SetCustomOrgId(orgId!);
 
-            var org = await _orgRepo.UpdateOrganizationStatus(status);
+            var org = await _orgRepo.UpdateOrganizationStatus(status, statusReason);
             if (org == null)
             {
                 r.Status = "NOTFOUND";

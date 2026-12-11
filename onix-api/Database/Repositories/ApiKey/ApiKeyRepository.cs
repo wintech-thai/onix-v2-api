@@ -122,6 +122,7 @@ namespace Its.Onix.Api.Database.Repositories
                 CustomRoleName = x.role.RoleName,
                 CustomRoleDesc = x.role.RoleDescription,
                 OrgType = x.organization.OrgType,
+                OrgStatus = x.organization.Status,
             });
         }
 

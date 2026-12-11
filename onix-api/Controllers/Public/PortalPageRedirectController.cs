@@ -6,7 +6,7 @@ using Its.Onix.Api.Services;
 
 namespace Its.Onix.Api.Controllers
 {
-    // /public-api/* so BlacklistMiddleware passes it through unconditionally.
+    // public-api/* so BlacklistMiddleware skips OrgId resolution — guest browser hits this via redirect+OTP, no API key/session to auth with.
     [AllowAnonymous]
     [ApiController]
     [Route("/public-api/[controller]")]

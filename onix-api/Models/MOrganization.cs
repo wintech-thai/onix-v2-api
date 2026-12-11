@@ -77,6 +77,9 @@ namespace Its.Onix.Api.Models
         [Column("Status")]
         public string? Status { get; set; } //Active, Pending, Disabled
 
+        [Column("status_reason")]
+        public string? StatusReason { get; set; } //เหตุผลตอน disable/enable
+
 
         [NotMapped]
         public MMerchant? Merchant { get; set; }

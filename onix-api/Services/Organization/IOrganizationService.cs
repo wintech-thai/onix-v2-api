@@ -12,7 +12,7 @@ namespace Its.Onix.Api.Services
         public Task<MVOrganization> UpdateOrganization(string orgId, MOrganization org);
         public Task<MOrganization> GetCompanyProfile(string orgId);
         public Task<MVOrganization> UpdateCompanyProfile(string orgId, MOrganization org);
-        public Task<MVOrganization?> UpdateOrganizationStatus(string orgId, string status);
+        public Task<MVOrganization?> UpdateOrganizationStatus(string orgId, string status, string? statusReason);
         public MVOrganizationUser AddUserToOrganization(string orgId, MOrganizationUser user);
         public bool IsUserNameExist(string orgId, string userName);
         public MVOrganizationUser VerifyUserInOrganization(string orgId, string userName);

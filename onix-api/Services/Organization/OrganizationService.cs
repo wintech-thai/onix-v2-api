@@ -250,6 +250,7 @@ namespace Its.Onix.Api.Services
             org.OrgDescription ??= existing.OrgDescription;
             org.Tags ??= existing.Tags;
             org.Status ??= existing.Status;
+            org.StatusReason ??= existing.StatusReason;
             org.OrgNameTh ??= existing.OrgNameTh;
             org.OrgNameEn ??= existing.OrgNameEn;
             org.ContactNameTh ??= existing.ContactNameTh;
@@ -338,7 +339,7 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
-        public async Task<MVOrganization?> UpdateOrganizationStatus(string orgId, string status)
+        public async Task<MVOrganization?> UpdateOrganizationStatus(string orgId, string status, string? statusReason)
         {
             repository!.SetCustomOrgId(orgId);
             var validStatus = new string[] { "Active", "Disabled", "Pending" };
@@ -356,7 +357,7 @@ namespace Its.Onix.Api.Services
                 return r;
             }
             
-            var result = await repository.UpdateOrganizationStatus(status);
+            var result = await repository.UpdateOrganizationStatus(status, statusReason);
             r.Organization = result;
 
             return r;
@@ -467,6 +468,18 @@ namespace Its.Onix.Api.Services
                 {
                     Status = "NOT_ACTIVE_STATUS_USER",
                     Description = $"User [{userName}] has status [{m.UserStatus}] in the organization [{orgId}] !!!",
+                };
+
+                return o;
+            }
+
+            //null/empty ถือว่า Active เพื่อไม่กระทบ data เก่า
+            if (!string.IsNullOrEmpty(m.OrgStatus) && m.OrgStatus != "Active")
+            {
+                var o = new MVOrganizationUser()
+                {
+                    Status = "NOT_ACTIVE_STATUS_ORGANIZATION",
+                    Description = $"Organization [{orgId}] has status [{m.OrgStatus}] !!!",
                 };
 
                 return o;

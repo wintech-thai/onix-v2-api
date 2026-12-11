@@ -14,6 +14,7 @@ namespace Its.Onix.Api.Services
 
         //Admin-only, อนุญาตแค่ตอน status ยังเป็น Pending
         public Task<MVPortalSession> RejectPortalSession(string orgId, string portalSessionId, string? reason);
+        public Task<MVPortalSession> RejectExpiredPendingPortalSessionById(string orgId, string portalSessionId);
 
         //เรียกจากหน้า portal page จริง ๆ เวลา Mikrotik/ผู้ใช้เปิดเข้ามา - OrgUser-level route, auth ด้วย api key ผ่าน Basic auth
         public Task<MVPortalSession> AddPortalSession(string orgId, string? code, string? apiKeyId, Dictionary<string, string> parameters);

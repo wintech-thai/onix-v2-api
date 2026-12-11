@@ -3174,6 +3174,10 @@ namespace onix.api.Migrations
                         .HasColumnType("text")
                         .HasColumnName("Status");
 
+                    b.Property<string>("StatusReason")
+                        .HasColumnType("text")
+                        .HasColumnName("status_reason");
+
                     b.Property<string>("Tags")
                         .HasColumnType("text")
                         .HasColumnName("tags");
@@ -4628,6 +4632,30 @@ namespace onix.api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("realm_user_id");
 
+                    b.Property<bool?>("AllowedTimeEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allowed_time_enabled");
+
+                    b.Property<string>("AllowedTimeFrom")
+                        .HasColumnType("text")
+                        .HasColumnName("allowed_time_from");
+
+                    b.Property<string>("AllowedTimeTo")
+                        .HasColumnType("text")
+                        .HasColumnName("allowed_time_to");
+
+                    b.Property<bool?>("BlockedTimeEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("blocked_time_enabled");
+
+                    b.Property<string>("BlockedTimeFrom")
+                        .HasColumnType("text")
+                        .HasColumnName("blocked_time_from");
+
+                    b.Property<string>("BlockedTimeTo")
+                        .HasColumnType("text")
+                        .HasColumnName("blocked_time_to");
+
                     b.Property<DateTime?>("CreatedDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
@@ -4655,6 +4683,10 @@ namespace onix.api.Migrations
                     b.Property<DateTime?>("LastSeenDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_seen_date");
+
+                    b.Property<string>("LoginTimeZone")
+                        .HasColumnType("text")
+                        .HasColumnName("login_time_zone");
 
                     b.Property<string>("OrgId")
                         .HasColumnType("text")

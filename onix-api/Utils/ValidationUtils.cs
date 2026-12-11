@@ -143,6 +143,33 @@ namespace Its.Onix.Api.Utils
             return result;
         }
 
+        //from/to เป็น "HH:mm" 24 ชั่วโมง, ไม่เช็คถ้า enabled != true
+        public static ValidationResult ValidateTimeOfDayRange(bool? enabled, string? from, string? to)
+        {
+            var result = new ValidationResult() { Status = "OK", Description = "" };
+
+            if (enabled != true)
+            {
+                return result;
+            }
+
+            var regex = new Regex(@"^([01]\d|2[0-3]):([0-5]\d)$");
+            if (string.IsNullOrEmpty(from) || !regex.IsMatch(from) || string.IsNullOrEmpty(to) || !regex.IsMatch(to))
+            {
+                result.Status = "ERROR_VALIDATION_TIME_RANGE";
+                result.Description = "Time must be in HH:mm (24-hour) format";
+                return result;
+            }
+
+            if (string.CompareOrdinal(from, to) >= 0)
+            {
+                result.Status = "ERROR_VALIDATION_TIME_RANGE";
+                result.Description = "'From' time must be earlier than 'To' time";
+            }
+
+            return result;
+        }
+
         public static ValidationResult ValidationEffectiveDateInterval(DateTime? startDate, DateTime? endDate)
         {
             var result = new ValidationResult() { Status = "OK", Description = "" };

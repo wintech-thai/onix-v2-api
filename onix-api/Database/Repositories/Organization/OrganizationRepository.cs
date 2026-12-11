@@ -60,6 +60,7 @@ namespace Its.Onix.Api.Database.Repositories
                     Email = org.Email,
                     Phone = org.Phone,
                     Status = org.Status,
+                    StatusReason = org.StatusReason,
                     OrgCreatedDate = org.OrgCreatedDate,
                     PortalPageCount = context.PortalPages!.Count(pp => pp.OrgId == org.OrgCustomId),
                     RealmCount = context.Realms!.Count(r => r.OrgId == org.OrgCustomId),
@@ -245,12 +246,13 @@ namespace Its.Onix.Api.Database.Repositories
             return org;
         }
 
-        public async Task<MOrganization?> UpdateOrganizationStatus(string status)
+        public async Task<MOrganization?> UpdateOrganizationStatus(string status, string? statusReason)
         {
             var result = await context!.Organizations!.Where(x => x.OrgCustomId!.Equals(orgId)).FirstOrDefaultAsync();
             if (result != null)
             {
                 result.Status = status;
+                result.StatusReason = statusReason;
                 await context.SaveChangesAsync();
             }
 

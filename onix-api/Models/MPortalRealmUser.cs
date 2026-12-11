@@ -46,6 +46,27 @@ namespace Its.Onix.Api.Models
         [Column("last_seen_date")]
         public DateTime? LastSeenDate { get; set; }
 
+        [Column("allowed_time_enabled")]
+        public bool? AllowedTimeEnabled { get; set; }
+
+        [Column("allowed_time_from")]
+        public string? AllowedTimeFrom { get; set; } //"HH:mm"
+
+        [Column("allowed_time_to")]
+        public string? AllowedTimeTo { get; set; } //"HH:mm"
+
+        [Column("blocked_time_enabled")]
+        public bool? BlockedTimeEnabled { get; set; }
+
+        [Column("blocked_time_from")]
+        public string? BlockedTimeFrom { get; set; } //"HH:mm"
+
+        [Column("blocked_time_to")]
+        public string? BlockedTimeTo { get; set; } //"HH:mm"
+
+        [Column("login_time_zone")]
+        public string? LoginTimeZone { get; set; } //IANA timezone id เช่น "Asia/Bangkok"
+
         //รหัสผ่านแบบ plaintext รับเข้ามาตอน add/reset เท่านั้น ไม่ persist ลง DB (hash ไปเก็บที่ EncryptedPassword แทน)
         [NotMapped]
         public string? Password { get; set; }

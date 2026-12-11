@@ -64,5 +64,15 @@ namespace Its.Onix.Api.Controllers
             var result = await svc.RejectPortalSession("global", portalSessionId, request.StatusDesc);
             return Ok(result);
         }
+
+        //system job เรียก (ดู portal-session-cleanup.rb)
+        [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/global/action/RejectExpiredPendingPortalSessionById/{portalSessionId}")]
+        public async Task<IActionResult> RejectExpiredPendingPortalSessionById(string portalSessionId)
+        {
+            var result = await svc.RejectExpiredPendingPortalSessionById("global", portalSessionId);
+            return Ok(result);
+        }
     }
 }
