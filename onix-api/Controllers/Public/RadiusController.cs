@@ -32,7 +32,15 @@ namespace Its.Onix.Api.Controllers
 
             Log.Information("[Radius] Authenticate stub received ContentType={ContentType} Body={Body}", Request.ContentType, rawBody);
 
-            return Ok(new { received = true, contentType = Request.ContentType, body = rawBody });
+            // Keyed "reply:Reply-Message" so FreeRadius's rlm_rest module (JSON
+            // response decoder) writes this straight into the reply attribute
+            // list, surfacing it in the final Access-Accept — lets a tester see
+            // what onix API actually received without needing cluster log access.
+            var payload = new Dictionary<string, object>
+            {
+                ["reply:Reply-Message"] = $"onix received: {rawBody}",
+            };
+            return new JsonResult(payload);
         }
     }
 }
