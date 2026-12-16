@@ -36,9 +36,19 @@ namespace Its.Onix.Api.Controllers
             // response decoder) writes this straight into the reply attribute
             // list, surfacing it in the final Access-Accept — lets a tester see
             // what onix API actually received without needing cluster log access.
+            //
+            // Must be URL-decoded first: rlm_rest runs this string through its
+            // own xlat engine before assigning it, and a literal "%XX" sequence
+            // (e.g. "%40" from an email address, "%23" from a "#" in a password)
+            // is parsed as an invalid variable expansion, silently dropping the
+            // whole Reply-Message attribute.
+            // A literal "%" surviving the decode (e.g. from a password that
+            // itself contained "%") would still break rlm_rest's xlat, so
+            // escape it the way FreeRadius expects a literal percent: "%%".
+            var decodedBody = System.Net.WebUtility.UrlDecode(rawBody).Replace("%", "%%");
             var payload = new Dictionary<string, object>
             {
-                ["reply:Reply-Message"] = $"onix received: {rawBody}",
+                ["reply:Reply-Message"] = $"onix received: {decodedBody}",
             };
             return new JsonResult(payload);
         }
