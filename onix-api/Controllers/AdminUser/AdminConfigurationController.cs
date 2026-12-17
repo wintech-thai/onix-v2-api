@@ -166,11 +166,17 @@ namespace Its.Onix.Api.Controllers
                 return Ok(new { Status = "ERROR_EMAIL_REQUIRED", Description = "Test email recipient is required" });
             }
 
+            // Each product (Please Payment, Please Access, ...) runs its own onix-api deployment with its
+            // own Redis email-job stream/worker; this app-identifying header is already sent on every
+            // proxied request by every admin console, so reuse it to route the job to the right stream.
+            var appType = Request.Headers["Onix-Application-Type"].ToString();
+            var emailJobType = appType == "PLEASE-ACCESS" ? "PleaseAccessEmailSend" : "PleasePaymentEmailSend";
+
             var job = new MJob
             {
                 Name = $"{Guid.NewGuid()}",
                 Description = "AdminConfigurationController.SubmitTestEmailJob()",
-                Type = "PleasePaymentEmailSend",
+                Type = emailJobType,
                 Status = "Pending",
                 Tags = "smtp-test-email",
                 Parameters =
