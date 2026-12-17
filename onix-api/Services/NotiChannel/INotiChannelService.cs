@@ -16,7 +16,7 @@ namespace Its.Onix.Api.Services
         public int GetNotiEventCount(string orgId, VMJob param);
         public MVJob GetNotiEventById(string orgId, string notiEventId);
 
-        public List<NameValue> GetEventTypes(string orgId);
+        public List<NameValue> GetEventTypes(string orgId, string? product = null);
         public List<NameValue> GetChannelTypes(string orgId);
         
         public Task<MVNotiChannel> UpdateNotiChannelById(string orgId, string notiChannelId, MNotiChannel notiChannel);

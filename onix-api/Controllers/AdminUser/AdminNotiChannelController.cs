@@ -90,9 +90,9 @@ namespace Its.Onix.Api.Controllers
 
         [HttpGet]
         [Route("org/global/action/GetEventTypes")]
-        public IActionResult GetEventTypes()
+        public IActionResult GetEventTypes([FromQuery] string? product)
         {
-            var result = svc.GetEventTypes("global");
+            var result = svc.GetEventTypes("global", product);
             return Ok(result);
         }
 

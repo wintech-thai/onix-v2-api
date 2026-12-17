@@ -550,6 +550,37 @@ namespace Its.Onix.Api.Services
             return result?.Job!;
         }
 
+        // x012 : เหมือน CreateMerchantRegistrationEventJob ทุกประการ แต่สำหรับ Tenant Registration
+        // ของ PleaseAccess (ServiceType = PleaseAccessCustomerRegistration) — แยก Type/Tags ต่างหาก
+        // เพื่อให้ notification channel เลือก subscribe ได้อิสระจาก Merchant Registration ของ PleasePayment
+        public MJob CreateTenantRegistrationEventJob(string orgId, MServiceRequest sr, string action, string? reason = null)
+        {
+            var job = new MJob()
+            {
+                Name = $"{Guid.NewGuid()}",
+                Description = $"Tenant Registration [{action}] — ServiceRequest ID: {sr.Id}",
+                Type = "TenantRegistration.Event",
+                Status = "Pending",
+                Tags = "tenant-registration",
+
+                Parameters =
+                [
+                    new NameValue { Name = "EVENT_TYPE", Value = "TenantRegistration.Event" },
+                    new NameValue { Name = "ACTION", Value = action },
+                    new NameValue { Name = "REQUEST_ID", Value = sr.Id.ToString() },
+                    new NameValue { Name = "EMAIL", Value = sr.Email },
+                    new NameValue { Name = "FIRST_NAME", Value = sr.FirstName },
+                    new NameValue { Name = "LAST_NAME", Value = sr.LastName },
+                    new NameValue { Name = "TENANT_CODE", Value = sr.ShopCode },
+                    new NameValue { Name = "SR_STATUS", Value = sr.Status },
+                    new NameValue { Name = "REASON", Value = reason },
+                ]
+            };
+
+            var result = AddJob(orgId, job);
+            return result?.Job!;
+        }
+
         public MJob CreateSupportCaseEventJob(string orgId, MCaseManagement cm, string action, string? actionBy = null)
         {
             //event เดียวใช้ร่วมกันทั้ง create/update/status change ของ support case

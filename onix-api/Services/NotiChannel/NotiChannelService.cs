@@ -19,29 +19,36 @@ namespace Its.Onix.Api.Services
             _jobService = jobService;
         }
 
-        public List<NameValue> GetEventTypes(string orgId)
+        // x012 ข้อ 6 : Event type บางตัวเป็นของเฉพาะ product (เช่น Payment.* เป็นของ PLEASE-PAYMENT,
+        // PortalSession.* เป็นของ PLEASE-ACCESS) ใส่ Product ไว้ที่ entry แล้ว filter ออกถ้าระบุ product
+        // มา — entry ที่ Product เป็น null คือ event กลางที่ใช้ร่วมกันทุก product (Backup/Restore/SupportCase)
+        public List<NameValue> GetEventTypes(string orgId, string? product = null)
         {
-            var list = new List<NameValue>
+            var list = new List<(string Name, string Value, string? Product)>
             {
-                new() { Name = "Payment.Success", Value = "Payment success event" }, //TODO : เปลี่ยนเป็น PaymentIn.Success
-                new() { Name = "PaymentIn.Rejected", Value = "Payment in rejected event" },
+                ("Payment.Success", "Payment success event", "PLEASE-PAYMENT"), //TODO : เปลี่ยนเป็น PaymentIn.Success
+                ("PaymentIn.Rejected", "Payment in rejected event", "PLEASE-PAYMENT"),
 
-                new() { Name = "PaymentOut.Success", Value = "Payment out success event" },
-                new() { Name = "PaymentOut.Rejected", Value = "Payment out rejected event" },
-                
-                new() { Name = "Payment.Unidentified", Value = "Payment unidentified event" },
-                new() { Name = "Payment.DailyTxAmountLimitExceeded", Value = "Payment daily transaction amount limit exceeded event" },
-                new() { Name = "Backup.Done", Value = "Backup completed successfully" },
-                new() { Name = "Restore.Success", Value = "Database restore completed successfully" },
-                new() { Name = "Restore.Failed", Value = "Database restore failed" },
-                new() { Name = "Agent.NotReady", Value = "LINE Agent is not ready (login lost or offline)" },
-                new() { Name = "Agent.Ready", Value = "LINE Agent recovered and is ready again" },
-                new() { Name = "MerchantRegistration.Event", Value = "Merchant registration service request event (create/update/approve/reject)" },
-                new() { Name = "SupportCase.Trigger", Value = "Support case event (create/update/status change)" },
-                new() { Name = "PortalSession.Rejected", Value = "Portal session automatically rejected (expired)" },
+                ("PaymentOut.Success", "Payment out success event", "PLEASE-PAYMENT"),
+                ("PaymentOut.Rejected", "Payment out rejected event", "PLEASE-PAYMENT"),
+
+                ("Payment.Unidentified", "Payment unidentified event", "PLEASE-PAYMENT"),
+                ("Payment.DailyTxAmountLimitExceeded", "Payment daily transaction amount limit exceeded event", "PLEASE-PAYMENT"),
+                ("Agent.NotReady", "LINE Agent is not ready (login lost or offline)", "PLEASE-PAYMENT"),
+                ("Agent.Ready", "LINE Agent recovered and is ready again", "PLEASE-PAYMENT"),
+                ("MerchantRegistration.Event", "Merchant registration service request event (create/update/approve/reject)", "PLEASE-PAYMENT"),
+
+                ("TenantRegistration.Event", "Tenant registration service request event (create/update/approve/reject)", "PLEASE-ACCESS"),
+                ("PortalSession.Rejected", "Portal session automatically rejected (expired)", "PLEASE-ACCESS"),
+
+                ("Backup.Done", "Backup completed successfully", null),
+                ("Restore.Success", "Database restore completed successfully", null),
+                ("Restore.Failed", "Database restore failed", null),
+                ("SupportCase.Trigger", "Support case event (create/update/status change)", null),
             };
 
-            return list;
+            var filtered = string.IsNullOrEmpty(product) ? list : list.Where(e => e.Product == null || e.Product == product);
+            return filtered.Select(e => new NameValue { Name = e.Name, Value = e.Value }).ToList();
         }
 
         public List<NameValue> GetChannelTypes(string orgId)

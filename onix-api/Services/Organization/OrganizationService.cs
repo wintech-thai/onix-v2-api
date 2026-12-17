@@ -360,6 +360,19 @@ namespace Its.Onix.Api.Services
             var result = await repository.UpdateOrganizationStatus(status, statusReason);
             r.Organization = result;
 
+            // x012 ข้อ 9 : disable/enable org เองไม่เคลียร์ cache ของ user ในนั้นเลย (ต่างจาก
+            // UpdateUserStatusById ที่เคลียร์ของ user ตัวเองทุกครั้ง) ทำให้ auth middleware ยังอ่านค่า
+            // status เดิมจาก Redis ได้นานถึง 5 นาทีหลัง org ถูก disable/enable — เคลียร์ของทุก user
+            // ใน org นี้ไปเลยให้มีผลทันที
+            _orgUserRepo.SetCustomOrgId(orgId);
+            var orgUsers = _orgUserRepo.GetUsers(new VMOrganizationUser());
+            foreach (var u in orgUsers)
+            {
+                if (string.IsNullOrEmpty(u.UserName)) continue;
+                var key = $"#{orgId}:VerifyUser:#{u.UserName}";
+                _ = _redis.DeleteAsync(key);
+            }
+
             return r;
         }
 
