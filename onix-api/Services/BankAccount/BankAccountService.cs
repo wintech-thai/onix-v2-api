@@ -50,6 +50,15 @@ namespace Its.Onix.Api.Services
                     QrSupportFlag = false,
                 },
 
+                new () 
+                { 
+                    BankCode = "LINEBK", 
+                    BankNameTh = "Line บีเค", 
+                    BankNameEng = "LINE BK",
+                    Type = "Native",
+                    QrSupportFlag = false,
+                },
+
                 new ()
                 { 
                     BankCode = "KTB",
