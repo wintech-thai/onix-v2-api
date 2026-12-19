@@ -11,7 +11,15 @@ namespace Its.Onix.Api.Services
     public class ServiceRequestService : BaseService, IServiceRequestService
     {
         private const string ORG_ID = "global"; // service request ยังไม่ผูกกับ org ใด ๆ จนกว่าจะ approve (ยังไม่ทำรอบนี้)
+        private const string ACCESS_SERVICE_TYPE = "PleaseAccessCustomerRegistration";
         private static readonly Regex ShopCodeRegex = new("^[a-z0-9_-]{3,20}$");
+
+        // x012 : ServiceRequest ตัวเดียวกันนี้ถูกใช้ร่วมกันทั้ง PleasePayment (ServiceType=CustomerRegistration)
+        // และ PleaseAccess (ServiceType=PleaseAccessCustomerRegistration) — email job / notification event
+        // ต้องแยก Type กันตาม ServiceType เพื่อให้ ruby worker/notification channel ของแต่ละ product
+        // ไม่ชนกัน (แต่ละ product มี onix-api/Redis deployment แยกกันอยู่แล้ว)
+        private static bool IsAccess(MServiceRequest sr) => sr.ServiceType == ACCESS_SERVICE_TYPE;
+        private static string EmailJobType(MServiceRequest sr) => IsAccess(sr) ? "PleaseAccessEmailSend" : "PleasePaymentEmailSend";
 
         private readonly IServiceRequestRepository repository;
         private readonly IJobService jobService;
@@ -108,6 +116,78 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
+        // x012 : เหมือน CreatePleasePaymentRegistrationLink ทุกประการ ต่างกันแค่ ServiceType — ไม่มี
+        // concept ของ shop/bank เกี่ยวข้องเลยจนกว่าจะถึงตอน Confirm/Approve
+        public async Task<MVServiceRequest> CreatePleaseAccessRegistrationLink(MServiceRequest request)
+        {
+            var r = new MVServiceRequest { Status = "OK", Description = "Success" };
+
+            var email = request.Email?.Trim();
+            if (string.IsNullOrEmpty(email))
+            {
+                r.Status = "EMAIL_MISSING";
+                r.Description = "Email is required";
+                return r;
+            }
+
+            var emailValidate = ValidationUtils.ValidateEmail(email);
+            if (emailValidate.Status != "OK")
+            {
+                r.Status = emailValidate.Status;
+                r.Description = emailValidate.Description;
+                return r;
+            }
+
+            if (userRepository.IsEmailExist(email))
+            {
+                r.Status = "EMAIL_ALREADY_EXISTS";
+                r.Description = "This email is already registered";
+                return r;
+            }
+
+            if (await repository.IsEmailExist(email))
+            {
+                r.Status = "EMAIL_REQUEST_ALREADY_EXISTS";
+                r.Description = "A registration request for this email is already pending";
+                return r;
+            }
+
+            var adminDomain = NormalizeAdminDomain(request.AdminDomain);
+            if (string.IsNullOrEmpty(adminDomain))
+            {
+                r.Status = "ADMIN_DOMAIN_MISSING";
+                r.Description = "AdminDomain is required";
+                return r;
+            }
+
+            var lang = (request.Lang ?? "en").Trim().ToLowerInvariant();
+            if (lang != "th" && lang != "en") lang = "en";
+
+            var toSave = new MServiceRequest
+            {
+                ServiceType = ACCESS_SERVICE_TYPE,
+                Status = "Pending",
+                Otp = ServiceUtils.GenerateSecureRandomString(32),
+                ExpiredDate = DateTime.UtcNow.AddDays(1),
+                Lang = lang,
+                AdminDomain = adminDomain,
+                Email = email,
+                FirstName = request.FirstName?.Trim(),
+                LastName = request.LastName?.Trim(),
+                Phone = request.Phone?.Trim(),
+            };
+
+            var saved = await repository.AddServiceRequest(toSave);
+            var link = $"{adminDomain}/customer-signup/global/{saved.Id}/{saved.Otp}";
+
+            CreateRegistrationLinkEmailJob(saved, link);
+            jobService.CreateTenantRegistrationEventJob(ORG_ID, saved, "create");
+
+            r.ServiceRequest = saved;
+            r.RegistrationLink = link;
+            return r;
+        }
+
         // ส่ง event ไปที่ Redis Stream ให้ Ruby job ส่งอีเมล, RefId ชี้กลับ service request เพื่อดู job log
         private void CreateRegistrationLinkEmailJob(MServiceRequest sr, string link, string tags = "customer-registration-link")
         {
@@ -115,7 +195,7 @@ namespace Its.Onix.Api.Services
             {
                 Name = $"{Guid.NewGuid()}",
                 Description = "ServiceRequestService.CreateRegistrationLinkEmailJob()",
-                Type = "PleasePaymentEmailSend",
+                Type = EmailJobType(sr),
                 Status = "Pending",
                 Tags = tags,
                 RefId = sr.Id.ToString(),
@@ -246,6 +326,53 @@ namespace Its.Onix.Api.Services
             return new MVServiceRequest { Status = "OK", Description = "Success", ServiceRequest = updated };
         }
 
+        // x012 3.d : เหมือน ConfirmPleasePaymentServiceRequest แต่ไม่มีขั้นตอนบัญชีธนาคารเลย —
+        // "ShopCode" ในตารางเดิมใช้แทนความหมาย "Tenant/Organization Code" สำหรับ PleaseAccess
+        public async Task<MVServiceRequest> ConfirmPleaseAccessServiceRequest(string requestId, string otp, MServiceRequest request)
+        {
+            var (existing, error) = await ValidateEditableByOtp(requestId, otp);
+            if (error != null) return error;
+
+            var shopCode = request.ShopCode?.Trim();
+            if (string.IsNullOrEmpty(shopCode) || !ShopCodeRegex.IsMatch(shopCode))
+            {
+                return new MVServiceRequest { Status = "SHOP_CODE_INVALID", Description = "Tenant code must be 3-20 characters, lowercase English letters/digits/underscore/hyphen only" };
+            }
+
+            if (organizationService.IsOrgIdExist(shopCode) || await repository.IsShopCodeExist(shopCode, existing!.Id!.Value))
+            {
+                return new MVServiceRequest { Status = "SHOP_CODE_ALREADY_EXISTS", Description = "This tenant code is already in use" };
+            }
+
+            var username = request.Username?.Trim() ?? "";
+            var usernameValidate = ValidationUtils.ValidateUserName(username);
+            if (usernameValidate.Status != "OK")
+            {
+                return new MVServiceRequest { Status = usernameValidate.Status, Description = usernameValidate.Description };
+            }
+
+            if (userRepository.IsUserNameExist(username))
+            {
+                return new MVServiceRequest { Status = "USERNAME_ALREADY_EXISTS", Description = "This username is already registered" };
+            }
+
+            if (userRepository.IsEmailExist(existing!.Email!))
+            {
+                return new MVServiceRequest { Status = "EMAIL_ALREADY_EXISTS", Description = "This email is already registered" };
+            }
+
+            existing!.Status = "Confirmed";
+            existing.FirstName = request.FirstName?.Trim();
+            existing.LastName = request.LastName?.Trim();
+            existing.Phone = request.Phone?.Trim();
+            existing.ShopCode = shopCode;
+            existing.Username = username;
+
+            var updated = await repository.UpdateServiceRequestById(requestId, existing);
+            jobService.CreateTenantRegistrationEventJob(ORG_ID, updated!, "update");
+            return new MVServiceRequest { Status = "OK", Description = "Success", ServiceRequest = updated };
+        }
+
         public async Task<MVServiceRequest> UploadServiceRequestBookBank(string requestId, string otp, MFileDocument fileDocument)
         {
             var (existing, error) = await ValidateEditableByOtp(requestId, otp);
@@ -327,7 +454,8 @@ namespace Its.Onix.Api.Services
                 return new MVServiceRequest { Status = "NOTFOUND", Description = $"Service request ID [{serviceRequestId}] not found" };
             }
 
-            jobService.CreateMerchantRegistrationEventJob(ORG_ID, updated, "update");
+            if (IsAccess(updated)) jobService.CreateTenantRegistrationEventJob(ORG_ID, updated, "update");
+            else jobService.CreateMerchantRegistrationEventJob(ORG_ID, updated, "update");
             return new MVServiceRequest { Status = "OK", Description = "Success", ServiceRequest = updated };
         }
 
@@ -447,7 +575,8 @@ namespace Its.Onix.Api.Services
             var updated = await repository.UpdateServiceRequestById(serviceRequestId, existing);
 
             CreateRejectionEmailJob(updated!, trimmedReason);
-            jobService.CreateMerchantRegistrationEventJob(ORG_ID, updated!, "reject", trimmedReason);
+            if (IsAccess(updated!)) jobService.CreateTenantRegistrationEventJob(ORG_ID, updated!, "reject", trimmedReason);
+            else jobService.CreateMerchantRegistrationEventJob(ORG_ID, updated!, "reject", trimmedReason);
 
             return new MVServiceRequest { Status = "OK", Description = "Success", ServiceRequest = updated };
         }
@@ -555,6 +684,78 @@ namespace Its.Onix.Api.Services
             return new MVServiceRequest { Status = "OK", Description = "Success", ServiceRequest = updated, RegistrationLink = signupLink };
         }
 
+        // x012 3.c/3.e : approve ของ PleaseAccess ไม่มี Merchant/BankAccount เลย — แค่สร้าง Organization
+        // (OrgType=PLEASE-ACCESS) + invite initial user คนเดียวกับ flow เดิม ไม่ต้อง derive domain คู่กัน
+        // เพราะ tenant admin ของ PleaseAccess login เข้า console ตัวเดียวกับ Admin เสมอ (ไม่มี portal
+        // แยกโดเมนแบบ merchant ของ PleasePayment)
+        public async Task<MVServiceRequest> ApprovePleaseAccessServiceRequest(string serviceRequestId, MOrganization organization)
+        {
+            if (!ServiceUtils.IsGuidValid(serviceRequestId))
+            {
+                return new MVServiceRequest { Status = "UUID_INVALID", Description = $"Service request ID [{serviceRequestId}] format is invalid" };
+            }
+
+            if (organization == null || string.IsNullOrEmpty(organization.OrgName?.Trim()))
+            {
+                return new MVServiceRequest { Status = "ORGANIZATION_INFO_REQUIRED", Description = "Organization info is required" };
+            }
+
+            var existing = await repository.GetServiceRequestById(serviceRequestId);
+            if (existing == null)
+            {
+                return new MVServiceRequest { Status = "NOTFOUND", Description = $"Service request ID [{serviceRequestId}] not found" };
+            }
+
+            if (existing.Status == "Approved" || existing.Status == "Rejected")
+            {
+                return new MVServiceRequest { Status = "NOT_EDITABLE", Description = $"Service request is already [{existing.Status}] and cannot be approved again" };
+            }
+
+            if (string.IsNullOrEmpty(existing.ShopCode) || string.IsNullOrEmpty(existing.Username))
+            {
+                return new MVServiceRequest { Status = "NOT_CONFIRMED", Description = "Service request must be Confirmed by the customer (tenant code / username) before it can be approved" };
+            }
+
+            organization.OrgCustomId = existing.ShopCode;
+            organization.OrgType = "PLEASE-ACCESS";
+            organization.Status = "Active";
+            organization.Merchant = null;
+
+            var orgResult = organizationService.AddOrganization(existing.ShopCode, organization);
+            if (orgResult.Status != "OK")
+            {
+                return new MVServiceRequest { Status = orgResult.Status, Description = $"Failed to create tenant: {orgResult.Description}" };
+            }
+
+            var ou = new MOrganizationUser
+            {
+                UserName = existing.Username,
+                TmpUserEmail = existing.Email,
+                InvitedBy = "ServiceRequestApprove",
+                InvitedByAdmin = true,
+                Roles = ["OWNER"],
+            };
+            var inviteResult = organizationUserService.InviteUserWithLink(existing.ShopCode, ou);
+            if (inviteResult?.Status != "OK")
+            {
+                return new MVServiceRequest { Status = inviteResult?.Status ?? "INVITE_FAILED", Description = $"Tenant was created, but failed to invite user: {inviteResult?.Description}" };
+            }
+
+            // ไม่มี portal แยกโดเมนแบบ merchant ของ PleasePayment — signup link ชี้กลับ admin domain เดิม
+            var signupLink = inviteResult.RegistrationUrl!.Replace("https://<REGISTER_SERVICE_DOMAIN>", existing.AdminDomain ?? "<REGISTER_SERVICE_DOMAIN>");
+
+            existing.Status = "Approved";
+            existing.ApprovedDate = DateTime.UtcNow;
+            existing.MerchantSetupDataJson = JsonSerializer.Serialize(organization);
+
+            var updated = await repository.UpdateServiceRequestById(serviceRequestId, existing);
+
+            CreateApprovalEmailJob(updated!, signupLink);
+            jobService.CreateTenantRegistrationEventJob(ORG_ID, updated!, "approve");
+
+            return new MVServiceRequest { Status = "OK", Description = "Success", ServiceRequest = updated, RegistrationLink = signupLink };
+        }
+
         // admin domain กับ merchant domain เป็น subdomain คู่กันเสมอ (เช่น admin-dev.x / merchant-dev.x) ตามรูปแบบเดียวกับ getMerchantBase() ฝั่ง frontend
         private static string DeriveMerchantDomain(string? adminDomain)
         {
@@ -571,7 +772,7 @@ namespace Its.Onix.Api.Services
             {
                 Name = $"{Guid.NewGuid()}",
                 Description = "ServiceRequestService.CreateApprovalEmailJob()",
-                Type = "PleasePaymentEmailSend",
+                Type = EmailJobType(sr),
                 Status = "Pending",
                 Tags = "service-request-approved",
                 RefId = sr.Id.ToString(),
@@ -596,7 +797,7 @@ namespace Its.Onix.Api.Services
             {
                 Name = $"{Guid.NewGuid()}",
                 Description = "ServiceRequestService.CreateRejectionEmailJob()",
-                Type = "PleasePaymentEmailSend",
+                Type = EmailJobType(sr),
                 Status = "Pending",
                 Tags = "service-request-rejected",
                 RefId = sr.Id.ToString(),

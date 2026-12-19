@@ -302,7 +302,7 @@ namespace Its.Onix.Api.Database.Repositories
                 existing.PaidAmount = existing.GrandTotal ?? existing.NetAmount ?? existing.TotalPrice ?? 0;
             }
 
-            await context.SaveChangesAsync();
+            await context!.SaveChangesAsync();
 
             return existing;
         }
@@ -316,7 +316,7 @@ namespace Its.Onix.Api.Database.Repositories
 
             existing.DocumentParams = paramsJson;
             existing.UpdatedDate = DateTime.UtcNow;
-            await context.SaveChangesAsync();
+            await context!.SaveChangesAsync();
 
             return existing;
         }
@@ -330,7 +330,7 @@ namespace Its.Onix.Api.Database.Repositories
 
             existing.Status = "Pending";
             existing.StatusDate = DateTime.UtcNow;
-            await context.SaveChangesAsync();
+            await context!.SaveChangesAsync();
 
             return existing;
         }
@@ -346,7 +346,7 @@ namespace Its.Onix.Api.Database.Repositories
             existing.Status = "Rejected";
             existing.RejectReason = reason;
             existing.StatusDate = DateTime.UtcNow;
-            await context.SaveChangesAsync();
+            await context!.SaveChangesAsync();
 
             return existing;
         }
@@ -361,7 +361,7 @@ namespace Its.Onix.Api.Database.Repositories
 
             existing.Status = "Cancelled";
             existing.StatusDate = DateTime.UtcNow;
-            await context.SaveChangesAsync();
+            await context!.SaveChangesAsync();
 
             return existing;
         }

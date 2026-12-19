@@ -34,6 +34,17 @@ namespace Its.Onix.Api.Controllers
             return Ok(result);
         }
 
+        // x012 : เรียกจาก please-access.com ผ่าน API key (GenericRolePolicy) — เหมือน
+        // CreatePleasePaymentRegistrationLink ทุกประการ ต่างกันแค่ ServiceType ที่บันทึกไว้
+        [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/global/action/CreatePleaseAccessRegistrationLink")]
+        public async Task<IActionResult> CreatePleaseAccessRegistrationLink([FromBody] MServiceRequest request)
+        {
+            var result = await svc.CreatePleaseAccessRegistrationLink(request);
+            return Ok(result);
+        }
+
         // x089 7.a.ii : ลูกค้าเปิดจาก email แล้วกรอกฟอร์ม — ไม่มี authen, ใช้ requestId+otp แทน
         [ExcludeFromCodeCoverage]
         [AllowAnonymous]
@@ -45,12 +56,34 @@ namespace Its.Onix.Api.Controllers
             return Ok(result);
         }
 
+        [ExcludeFromCodeCoverage]
+        [AllowAnonymous]
+        [HttpPost]
+        [Route("org/global/action/SavePleaseAccessServiceRequest/{requestId}/{otp}")]
+        public async Task<IActionResult> SavePleaseAccessServiceRequest(string requestId, string otp, [FromBody] MServiceRequest request)
+        {
+            var result = await svc.ConfirmPleaseAccessServiceRequest(requestId, otp, request);
+            return Ok(result);
+        }
+
         // ให้หน้า customer-signup (Admin) เรียกตอนเปิดหน้าเพื่อเช็คสถานะ + prefill ข้อมูล — ไม่มี authen เช่นกัน
         [ExcludeFromCodeCoverage]
         [AllowAnonymous]
         [HttpGet]
         [Route("org/global/action/GetPleasePaymentServiceRequestByRequestIdOtp/{requestId}/{otp}")]
         public async Task<IActionResult> GetPleasePaymentServiceRequestByRequestIdOtp(string requestId, string otp)
+        {
+            var result = await svc.GetServiceRequestByIdAndOtp(requestId, otp);
+            return Ok(result);
+        }
+
+        // x012 : เนื้อหาเดียวกับ GetPleasePaymentServiceRequestByRequestIdOtp เป๊ะ (method ฝั่ง service
+        // เป็น generic ไม่ได้ผูกกับ product อยู่แล้ว) — แยก route ไว้ให้ชื่อสอดคล้องกับฝั่ง PleaseAccess
+        [ExcludeFromCodeCoverage]
+        [AllowAnonymous]
+        [HttpGet]
+        [Route("org/global/action/GetPleaseAccessServiceRequestByRequestIdOtp/{requestId}/{otp}")]
+        public async Task<IActionResult> GetPleaseAccessServiceRequestByRequestIdOtp(string requestId, string otp)
         {
             var result = await svc.GetServiceRequestByIdAndOtp(requestId, otp);
             return Ok(result);
@@ -119,6 +152,16 @@ namespace Its.Onix.Api.Controllers
         public async Task<IActionResult> ApproveServiceRequestById(string serviceRequestId, [FromBody] VMApproveServiceRequest request)
         {
             var result = await svc.ApproveServiceRequest(serviceRequestId, request);
+            return Ok(result);
+        }
+
+        // x012 : approve ของ PleaseAccess ไม่มี Merchant/BankAccount เลย — รับ MOrganization ตรง ๆ
+        [ExcludeFromCodeCoverage]
+        [HttpPost]
+        [Route("org/global/action/ApprovePleaseAccessServiceRequestById/{serviceRequestId}")]
+        public async Task<IActionResult> ApprovePleaseAccessServiceRequestById(string serviceRequestId, [FromBody] MOrganization organization)
+        {
+            var result = await svc.ApprovePleaseAccessServiceRequest(serviceRequestId, organization);
             return Ok(result);
         }
 
