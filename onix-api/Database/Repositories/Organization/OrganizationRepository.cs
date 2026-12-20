@@ -127,7 +127,7 @@ namespace Its.Onix.Api.Database.Repositories
                 join o in context.Organizations!
                     on ou.OrgCustomId equals o.OrgCustomId into orgJoin
                 from o in orgJoin.DefaultIfEmpty()
-                where o.OrgType == orgType
+                where o.OrgType == orgType && o.Status == "Active"
 
                 // JOIN กับ Users
                 join u in context.Users!
