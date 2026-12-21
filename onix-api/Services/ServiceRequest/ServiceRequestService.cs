@@ -685,9 +685,7 @@ namespace Its.Onix.Api.Services
         }
 
         // x012 3.c/3.e : approve ของ PleaseAccess ไม่มี Merchant/BankAccount เลย — แค่สร้าง Organization
-        // (OrgType=PLEASE-ACCESS) + invite initial user คนเดียวกับ flow เดิม ไม่ต้อง derive domain คู่กัน
-        // เพราะ tenant admin ของ PleaseAccess login เข้า console ตัวเดียวกับ Admin เสมอ (ไม่มี portal
-        // แยกโดเมนแบบ merchant ของ PleasePayment)
+        // (OrgType=PLEASE-ACCESS) + invite initial user คนเดียวกับ flow เดิม
         public async Task<MVServiceRequest> ApprovePleaseAccessServiceRequest(string serviceRequestId, MOrganization organization)
         {
             if (!ServiceUtils.IsGuidValid(serviceRequestId))
@@ -741,8 +739,8 @@ namespace Its.Onix.Api.Services
                 return new MVServiceRequest { Status = inviteResult?.Status ?? "INVITE_FAILED", Description = $"Tenant was created, but failed to invite user: {inviteResult?.Description}" };
             }
 
-            // ไม่มี portal แยกโดเมนแบบ merchant ของ PleasePayment — signup link ชี้กลับ admin domain เดิม
-            var signupLink = inviteResult.RegistrationUrl!.Replace("https://<REGISTER_SERVICE_DOMAIN>", existing.AdminDomain ?? "<REGISTER_SERVICE_DOMAIN>");
+            // tenant admin login เข้า tenant domain เหมือน org user ที่ถูก invite เข้า org ทั่วไป ไม่ใช่ admin domain
+            var signupLink = inviteResult.RegistrationUrl!.Replace("https://<REGISTER_SERVICE_DOMAIN>", DeriveTenantDomain(existing.AdminDomain));
 
             existing.Status = "Approved";
             existing.ApprovedDate = DateTime.UtcNow;
@@ -762,6 +760,15 @@ namespace Its.Onix.Api.Services
             if (string.IsNullOrWhiteSpace(adminDomain)) return "<REGISTER_SERVICE_DOMAIN>";
             return adminDomain.Contains("admin", StringComparison.OrdinalIgnoreCase)
                 ? adminDomain.Replace("admin", "merchant", StringComparison.OrdinalIgnoreCase)
+                : adminDomain;
+        }
+
+        // admin domain กับ tenant domain เป็น subdomain คู่กันเสมอ (เช่น admin-dev.x / tenant-dev.x)
+        private static string DeriveTenantDomain(string? adminDomain)
+        {
+            if (string.IsNullOrWhiteSpace(adminDomain)) return "<REGISTER_SERVICE_DOMAIN>";
+            return adminDomain.Contains("admin", StringComparison.OrdinalIgnoreCase)
+                ? adminDomain.Replace("admin", "tenant", StringComparison.OrdinalIgnoreCase)
                 : adminDomain;
         }
 
