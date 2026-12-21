@@ -13,6 +13,7 @@ namespace Its.Onix.Api.Controllers
     public class PaymentConfirmationController : ControllerBase
     {
         private const string ApiKeyHeaderName = "PP-API-KEY";
+        private const string AccessApiKeyHeaderName = "PA-API-KEY";
 
         private readonly IConfigurationService _configSvc;
         private readonly IAccountDocService _accountDocSvc;
@@ -47,17 +48,28 @@ namespace Its.Onix.Api.Controllers
         [HttpPost]
         [Route("org/global/action/PleasePaymentConfirmation")]
         public async Task<IActionResult> PleasePaymentConfirmation([FromBody] JsonElement request)
+            => await HandlePaymentConfirmation(request, ApiKeyHeaderName);
+
+        // เหมือน PleasePaymentConfirmation ทุกอย่าง ต่างแค่ header key
+        [ExcludeFromCodeCoverage]
+        [AllowAnonymous]
+        [HttpPost]
+        [Route("org/global/action/PleaseAccessConfirmation")]
+        public async Task<IActionResult> PleaseAccessConfirmation([FromBody] JsonElement request)
+            => await HandlePaymentConfirmation(request, AccessApiKeyHeaderName);
+
+        private async Task<IActionResult> HandlePaymentConfirmation(JsonElement request, string apiKeyHeaderName)
         {
-            var apiKeyHeader = Request.Headers.TryGetValue(ApiKeyHeaderName, out var h) ? h.ToString() : "";
+            var apiKeyHeader = Request.Headers.TryGetValue(apiKeyHeaderName, out var h) ? h.ToString() : "";
             if (string.IsNullOrEmpty(apiKeyHeader))
             {
-                return Unauthorized(new { Status = "UNAUTHORIZED", Description = $"Missing {ApiKeyHeaderName} header" });
+                return Unauthorized(new { Status = "UNAUTHORIZED", Description = $"Missing {apiKeyHeaderName} header" });
             }
 
             var expectedKey = await _configSvc.GetSystemPaymentConfirmationKeyCached("global");
             if (string.IsNullOrEmpty(expectedKey) || apiKeyHeader != expectedKey)
             {
-                return Unauthorized(new { Status = "UNAUTHORIZED", Description = $"Invalid {ApiKeyHeaderName}" });
+                return Unauthorized(new { Status = "UNAUTHORIZED", Description = $"Invalid {apiKeyHeaderName}" });
             }
 
             var ref1 = GetParam(request, "PMR_REF_ID1", "Ref1");

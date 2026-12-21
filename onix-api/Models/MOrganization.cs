@@ -80,6 +80,9 @@ namespace Its.Onix.Api.Models
         [Column("status_reason")]
         public string? StatusReason { get; set; } //เหตุผลตอน disable/enable
 
+        [Column("payment_gateway_id")]
+        public Guid? PaymentGatewayId { get; set; } //ผูกกับ MPaymentGateway, null = ยังไม่ได้ผูก
+
 
         [NotMapped]
         public MMerchant? Merchant { get; set; }
@@ -98,6 +101,10 @@ namespace Its.Onix.Api.Models
         //นับจาก Realms ของ org นี้ ไม่ persist ลง DB
         [NotMapped]
         public int? RealmCount { get; set; }
+
+        //ยอดคงเหลือใน Point Wallet (RefId=OrgId, WalletType="TenantPoint") ไม่ persist ลง DB
+        [NotMapped]
+        public decimal? CurrentPointBalance { get; set; }
 
         [Column("org_created_date")]
         public DateTime? OrgCreatedDate { get; set; }

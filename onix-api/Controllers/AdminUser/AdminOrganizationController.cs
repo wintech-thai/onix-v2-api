@@ -424,6 +424,15 @@ namespace Its.Onix.Api.Controllers
             return Ok(result);
         }
 
+        // ข้ามเฉพาะ guard "ห้ามลบ initial user"
+        [HttpDelete]
+        [Route("org/global/action/ForceDeleteOrgUserById/{orgId}/{orgUserId}")]
+        public IActionResult ForceDeleteOrgUserById(string orgId, string orgUserId)
+        {
+            var result = _orgUserSvc.ForceDeleteUserById(orgId, orgUserId);
+            return Ok(result);
+        }
+
         [HttpGet]
         [Route("org/global/action/GetOrgUsers/{orgId}")]
         public IActionResult GetOrgUsers(string orgId)

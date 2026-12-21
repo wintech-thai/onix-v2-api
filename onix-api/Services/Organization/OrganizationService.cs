@@ -13,6 +13,7 @@ namespace Its.Onix.Api.Services
         private readonly IOrganizationUserRepository _orgUserRepo;
         private readonly IUserService userService;
         private readonly IMerchantService merchantService;
+        private readonly IPointService _pointSvc;
         private readonly IStorageUtils _storageUtil;
         private readonly IRedisHelper _redis;
 
@@ -21,12 +22,14 @@ namespace Its.Onix.Api.Services
             IOrganizationUserRepository orgUserRepo,
             IUserService userSvc,
             IMerchantService merchantSvc,
+            IPointService pointSvc,
             IStorageUtils storageUtil,
             IRedisHelper redis) : base()
         {
             repository = repo;
             userService = userSvc;
             merchantService = merchantSvc;
+            _pointSvc = pointSvc;
             _storageUtil = storageUtil;
             _orgUserRepo = orgUserRepo;
             _redis = redis;
@@ -137,6 +140,19 @@ namespace Its.Onix.Api.Services
         public async Task<List<MOrganization>> GetOrganizations(VMOrganization param)
         {
             var result = await repository!.GetOrganizations(param);
+
+            var pointBalanceAggr = await _pointSvc.GetWalletBalancesGroupByRefId("global", "TenantPoint");
+            var dict = pointBalanceAggr.ToDictionary(g => $"{g.RefId!}", g => g.PointBalanceDecimal);
+
+            foreach (var org in result)
+            {
+                org.CurrentPointBalance = 0;
+                if (org.OrgId != null && dict.TryGetValue(org.OrgId.ToString()!, out var currentPointBalance))
+                {
+                    org.CurrentPointBalance = currentPointBalance;
+                }
+            }
+
             return result;
         }
 
