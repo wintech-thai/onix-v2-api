@@ -278,12 +278,12 @@ public class ApiKeyServiceTest
     //===== GetApiKeys() ====
     [Theory]
     [InlineData("org1", "xxxx")]
-    public void GetApiKeysOkTest(string orgId, string textSearch)
+    public async Task GetApiKeysOkTest(string orgId, string textSearch)
     {
         var param = new VMApiKey() { FullTextSearch = textSearch };
 
         var repo = new Mock<IApiKeyRepository>();
-        repo.Setup(s => s.GetApiKeys(param)).Returns([
+        repo.Setup(s => s.GetApiKeys(param)).ReturnsAsync([
             new MApiKey(),
             new MApiKey()
         ]);
@@ -291,7 +291,7 @@ public class ApiKeyServiceTest
         var redisHelper = new Mock<IRedisHelper>();
 
         var apiKeySvc = new ApiKeyService(repo.Object, redisHelper.Object);
-        var result = apiKeySvc.GetApiKeys(orgId, param);
+        var result = await apiKeySvc.GetApiKeys(orgId, param);
 
         Assert.NotNull(result);
         Assert.Equal(2, result.ToArray().Length);
@@ -301,17 +301,17 @@ public class ApiKeyServiceTest
     //===== GetApiKeyCount() ====
     [Theory]
     [InlineData("org1", "xxxx")]
-    public void GetApiKeyCountOkTest(string orgId, string textSearch)
+    public async Task GetApiKeyCountOkTest(string orgId, string textSearch)
     {
         var param = new VMApiKey() { FullTextSearch = textSearch };
 
         var repo = new Mock<IApiKeyRepository>();
-        repo.Setup(s => s.GetApiKeyCount(param)).Returns(5);
+        repo.Setup(s => s.GetApiKeyCount(param)).ReturnsAsync(5);
 
         var redisHelper = new Mock<IRedisHelper>();
 
         var apiKeySvc = new ApiKeyService(repo.Object, redisHelper.Object);
-        var result = apiKeySvc.GetApiKeyCount(orgId, param);
+        var result = await apiKeySvc.GetApiKeyCount(orgId, param);
 
         Assert.Equal(5, result);
     }

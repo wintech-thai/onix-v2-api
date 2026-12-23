@@ -241,42 +241,42 @@ namespace Its.Onix.Api.Controllers
 
         [HttpGet]
         [Route("org/global/action/GetPaymentRequestApiKeys/{orgId}")]
-        public IActionResult GetPaymentRequestApiKeys(string orgId)
+        public async Task<IActionResult> GetPaymentRequestApiKeys(string orgId)
         {
             var request = new VMApiKey()
             {
-                KeyType = "PaymentRequest", 
+                KeyType = "PaymentRequest",
             };
 
-            var keys = _apiKeySvc.GetApiKeys(orgId, request);
+            var keys = await _apiKeySvc.GetApiKeys(orgId, request);
 
             return Ok(keys);
         }
 
         [HttpGet]
         [Route("org/global/action/GetPayOutRequestApiKeys/{orgId}")]
-        public IActionResult GetPayOutRequestApiKeys(string orgId)
+        public async Task<IActionResult> GetPayOutRequestApiKeys(string orgId)
         {
             var request = new VMApiKey()
             {
-                KeyType = "PayOut", 
+                KeyType = "PayOut",
             };
 
-            var keys = _apiKeySvc.GetApiKeys(orgId, request);
+            var keys = await _apiKeySvc.GetApiKeys(orgId, request);
 
             return Ok(keys);
         }
 
         [HttpGet]
         [Route("org/global/action/GetPaymentApiKeys/{orgId}")]
-        public IActionResult GetPaymentApiKeys(string orgId)
+        public async Task<IActionResult> GetPaymentApiKeys(string orgId)
         {
             var request = new VMApiKey()
             {
                 KeyTypeSet = "Payment,PaymentRequest",
             };
 
-            var keys = _apiKeySvc.GetApiKeys(orgId, request);
+            var keys = await _apiKeySvc.GetApiKeys(orgId, request);
 
             return Ok(keys);
         }

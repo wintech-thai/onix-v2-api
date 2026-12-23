@@ -11,9 +11,9 @@ namespace Its.Onix.Api.Services
         public MVApiKey VerifyApiKey(string orgId, string apiKey);
         public MVApiKey? AddApiKey(string orgId, MApiKey apiKey);
         public MVApiKey? DeleteApiKeyById(string orgId, string keyId);
-        public IEnumerable<MApiKey> GetApiKeys(string orgId, VMApiKey param);
+        public Task<IEnumerable<MApiKey>> GetApiKeys(string orgId, VMApiKey param);
 
-        public int GetApiKeyCount(string orgId, VMApiKey param);
+        public Task<int> GetApiKeyCount(string orgId, VMApiKey param);
         public MVApiKey? UpdateApiKeyById(string orgId, string keyId, MApiKey apiKey);
         public Task<MVApiKey> GetApiKeyById(string orgId, string keyId);
 

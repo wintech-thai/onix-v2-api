@@ -291,14 +291,14 @@ namespace Its.Onix.Api.Controllers
 
         [HttpGet]
         [Route("org/global/action/GetLinePaymentTxNotiApiKeys/{bankAccountId}")]
-        public IActionResult GetPaymentRequestApiKeys(string bankAccountId)
+        public async Task<IActionResult> GetPaymentRequestApiKeys(string bankAccountId)
         {
             var request = new VMApiKey()
             {
-                KeyType = $"LinePaymentTxNoti:{bankAccountId}", 
+                KeyType = $"LinePaymentTxNoti:{bankAccountId}",
             };
 
-            var keys = _apiKeySvc.GetApiKeys("global", request);
+            var keys = await _apiKeySvc.GetApiKeys("global", request);
 
             return Ok(keys);
         }

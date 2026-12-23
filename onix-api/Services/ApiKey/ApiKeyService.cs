@@ -165,10 +165,10 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
-        public IEnumerable<MApiKey> GetApiKeys(string orgId, VMApiKey param)
+        public async Task<IEnumerable<MApiKey>> GetApiKeys(string orgId, VMApiKey param)
         {
             repository!.SetCustomOrgId(orgId);
-            var result = repository!.GetApiKeys(param);
+            var result = await repository!.GetApiKeys(param);
 
             foreach (var key in result)
             {
@@ -179,10 +179,10 @@ namespace Its.Onix.Api.Services
             return result;
         }
 
-        public int GetApiKeyCount(string orgId, VMApiKey param)
+        public async Task<int> GetApiKeyCount(string orgId, VMApiKey param)
         {
             repository!.SetCustomOrgId(orgId);
-            var result = repository!.GetApiKeyCount(param);
+            var result = await repository!.GetApiKeyCount(param);
 
             return result;
         }

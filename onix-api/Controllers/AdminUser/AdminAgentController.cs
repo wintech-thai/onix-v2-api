@@ -77,14 +77,14 @@ namespace Its.Onix.Api.Controllers
 
         [HttpGet]
         [Route("org/global/action/GetAgentApiKeys/{agentId}")]
-        public IActionResult GetAgentApiKeys(string agentId)
+        public async Task<IActionResult> GetAgentApiKeys(string agentId)
         {
             var request = new VMApiKey()
             {
-                KeyType = $"Agent:{agentId}", 
+                KeyType = $"Agent:{agentId}",
             };
 
-            var keys = _apiKeySvc.GetApiKeys("global", request);
+            var keys = await _apiKeySvc.GetApiKeys("global", request);
 
             return Ok(keys);
         }
