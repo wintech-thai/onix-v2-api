@@ -717,6 +717,26 @@ namespace Its.Onix.Api.Services
             return r;
         }
 
+        // generic version ของ auto-create wallet ที่ MerchantService ใช้กับ "MerchantPoint"
+        public async Task<MVWallet?> GetOrCreatePointWalletByRefId(string orgId, string refId, string walletType, string name, string description)
+        {
+            var existing = await GetWalletByRefIdAndType(orgId, refId, walletType);
+            if (existing?.Wallet != null)
+            {
+                return existing;
+            }
+
+            return await AddWallet(orgId, new MWallet
+            {
+                Name = name,
+                RefId = refId,
+                WalletType = walletType,
+                PointBalance = 0,
+                PointBalanceDecimal = 0,
+                Description = description,
+            });
+        }
+
         public async Task<MVWallet?> GetWalletById(string orgId, string walletId)
         {
             var r = new MVWallet()

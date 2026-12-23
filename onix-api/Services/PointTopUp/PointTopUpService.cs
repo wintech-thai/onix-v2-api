@@ -12,17 +12,20 @@ namespace Its.Onix.Api.Services
         private readonly IPaymentGatewayService _paymentGatewayService;
         private readonly IPaymentGatewayRepository _paymentGatewayRepository;
         private readonly IMerchantService _merchantService;
+        private readonly IOrganizationService _organizationService;
 
         public PointTopUpService(
             IAccountDocService accountDocService,
             IPaymentGatewayService paymentGatewayService,
             IPaymentGatewayRepository paymentGatewayRepository,
-            IMerchantService merchantService)
+            IMerchantService merchantService,
+            IOrganizationService organizationService)
         {
             _accountDocService = accountDocService;
             _paymentGatewayService = paymentGatewayService;
             _paymentGatewayRepository = paymentGatewayRepository;
             _merchantService = merchantService;
+            _organizationService = organizationService;
         }
 
         public async Task<MVAccountDoc> CreatePointTopUp(string orgId, decimal amount)
@@ -35,21 +38,41 @@ namespace Its.Onix.Api.Services
             // GetMerchants (list) ใช้ projection ที่ไม่ครบทุกฟิลด์ (ไม่มี PaymentGatewayId) จึงต้องดึงทีละตัวผ่าน GetMerchantByCode แทน
             var merchantResult = await _merchantService.GetMerchantByCode(orgId, orgId);
             var merchant = merchantResult.Merchant;
-            if (merchant == null)
+
+            string? payerEmail;
+            Guid? paymentGatewayId;
+            string notConfiguredLabel;
+
+            if (merchant != null)
             {
-                return new MVAccountDoc { Status = "MERCHANT_NOTFOUND", Description = $"Merchant not found for organization [{orgId}]" };
+                payerEmail = merchant.ContactEmail;
+                paymentGatewayId = merchant.PaymentGatewayId;
+                notConfiguredLabel = $"merchant [{merchant.Code}]";
+            }
+            else
+            {
+                // ไม่มี Merchant ใช้ Organization แทน
+                var org = await _organizationService.GetOrganization(orgId);
+                if (org?.OrgId == null)
+                {
+                    return new MVAccountDoc { Status = "MERCHANT_NOTFOUND", Description = $"Merchant/Organization not found for organization [{orgId}]" };
+                }
+
+                payerEmail = org.Email;
+                paymentGatewayId = org.PaymentGatewayId;
+                notConfiguredLabel = $"organization [{org.OrgCustomId}]";
             }
 
-            if (merchant.PaymentGatewayId == null)
+            if (paymentGatewayId == null)
             {
-                return new MVAccountDoc { Status = "PAYMENT_GATEWAY_NOTCONFIGURED", Description = $"Point top-up payment gateway for merchant [{merchant.Code}] is not configured" };
+                return new MVAccountDoc { Status = "PAYMENT_GATEWAY_NOTCONFIGURED", Description = $"Point top-up payment gateway for {notConfiguredLabel} is not configured" };
             }
 
             _paymentGatewayRepository.SetCustomOrgId("global");
-            var gateway = await _paymentGatewayRepository.GetPaymentGatewayById(merchant.PaymentGatewayId.ToString()!);
+            var gateway = await _paymentGatewayRepository.GetPaymentGatewayById(paymentGatewayId.ToString()!);
             if (gateway?.Id == null)
             {
-                return new MVAccountDoc { Status = "PAYMENT_GATEWAY_NOTCONFIGURED", Description = $"Point top-up payment gateway for merchant [{merchant.Code}] is not configured" };
+                return new MVAccountDoc { Status = "PAYMENT_GATEWAY_NOTCONFIGURED", Description = $"Point top-up payment gateway for {notConfiguredLabel} is not configured" };
             }
 
             var amountDouble = (double)amount;
@@ -89,7 +112,7 @@ namespace Its.Onix.Api.Services
                 Ref1 = accountDocId,
                 Ref2 = "Point Purchase",
                 Ref3 = orgId,
-                Payer = merchant.ContactEmail,
+                Payer = payerEmail,
                 Amount = amount,
             });
 

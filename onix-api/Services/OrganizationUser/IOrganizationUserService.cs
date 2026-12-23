@@ -11,6 +11,7 @@ namespace Its.Onix.Api.Services
         public MVOrganizationUser? InviteUserWithLink(string orgId, MOrganizationUser user);
         public MVOrganizationUser? RegenerateInviteLink(string orgId, string orgUserId);
         public MVOrganizationUser? DeleteUserById(string orgId, string userId);
+        public MVOrganizationUser? ForceDeleteUserById(string orgId, string userId);
         public IEnumerable<MOrganizationUser> GetUsers(string orgId, VMOrganizationUser param);
         public int GetUserCount(string orgId, VMOrganizationUser param);
         public IEnumerable<MOrganizationUser> GetUsersLeftJoin(string orgId, VMOrganizationUser param);

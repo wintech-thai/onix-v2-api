@@ -241,42 +241,42 @@ namespace Its.Onix.Api.Controllers
 
         [HttpGet]
         [Route("org/global/action/GetPaymentRequestApiKeys/{orgId}")]
-        public IActionResult GetPaymentRequestApiKeys(string orgId)
+        public async Task<IActionResult> GetPaymentRequestApiKeys(string orgId)
         {
             var request = new VMApiKey()
             {
-                KeyType = "PaymentRequest", 
+                KeyType = "PaymentRequest",
             };
 
-            var keys = _apiKeySvc.GetApiKeys(orgId, request);
+            var keys = await _apiKeySvc.GetApiKeys(orgId, request);
 
             return Ok(keys);
         }
 
         [HttpGet]
         [Route("org/global/action/GetPayOutRequestApiKeys/{orgId}")]
-        public IActionResult GetPayOutRequestApiKeys(string orgId)
+        public async Task<IActionResult> GetPayOutRequestApiKeys(string orgId)
         {
             var request = new VMApiKey()
             {
-                KeyType = "PayOut", 
+                KeyType = "PayOut",
             };
 
-            var keys = _apiKeySvc.GetApiKeys(orgId, request);
+            var keys = await _apiKeySvc.GetApiKeys(orgId, request);
 
             return Ok(keys);
         }
 
         [HttpGet]
         [Route("org/global/action/GetPaymentApiKeys/{orgId}")]
-        public IActionResult GetPaymentApiKeys(string orgId)
+        public async Task<IActionResult> GetPaymentApiKeys(string orgId)
         {
             var request = new VMApiKey()
             {
                 KeyTypeSet = "Payment,PaymentRequest",
             };
 
-            var keys = _apiKeySvc.GetApiKeys(orgId, request);
+            var keys = await _apiKeySvc.GetApiKeys(orgId, request);
 
             return Ok(keys);
         }
@@ -421,6 +421,15 @@ namespace Its.Onix.Api.Controllers
             }
 
             var result = _orgUserSvc.DeleteUserById(orgId, orgUserId);
+            return Ok(result);
+        }
+
+        // ข้ามเฉพาะ guard "ห้ามลบ initial user"
+        [HttpDelete]
+        [Route("org/global/action/ForceDeleteOrgUserById/{orgId}/{orgUserId}")]
+        public IActionResult ForceDeleteOrgUserById(string orgId, string orgUserId)
+        {
+            var result = _orgUserSvc.ForceDeleteUserById(orgId, orgUserId);
             return Ok(result);
         }
 

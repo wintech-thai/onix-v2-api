@@ -126,7 +126,7 @@ namespace Its.Onix.Api.Database.Repositories
             });
         }
 
-        public IEnumerable<MApiKey> GetApiKeys(VMApiKey param)
+        public async Task<IEnumerable<MApiKey>> GetApiKeys(VMApiKey param)
         {
             var limit = 0;
             var offset = 0;
@@ -144,11 +144,11 @@ namespace Its.Onix.Api.Database.Repositories
             }
 
             var predicate = ApiKeyPredicate(param!);
-            var arr = GetSelection().Where(predicate)
+            var arr = await GetSelection().Where(predicate)
                 .OrderByDescending(e => e.KeyCreatedDate)
                 .Skip(offset)
                 .Take(limit)
-                .ToList();
+                .ToListAsync();
 
             return arr;
         }
@@ -161,10 +161,10 @@ namespace Its.Onix.Api.Database.Repositories
             return result!;
         }
 
-        public int GetApiKeyCount(VMApiKey param)
+        public async Task<int> GetApiKeyCount(VMApiKey param)
         {
             var predicate = ApiKeyPredicate(param);
-            var cnt = context!.ApiKeys!.Where(predicate).Count();
+            var cnt = await context!.ApiKeys!.Where(predicate).CountAsync();
 
             return cnt;
         }

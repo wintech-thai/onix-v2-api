@@ -53,17 +53,17 @@ namespace Its.Onix.Api.Controllers
         // Use POST method, in the future we might send the body
         [HttpPost]
         [Route("org/global/action/GetApiKeys")]
-        public IActionResult GetApiKeys([FromBody] VMApiKey param)
+        public async Task<IActionResult> GetApiKeys([FromBody] VMApiKey param)
         {
-            var result = svc.GetApiKeys("global", param);
+            var result = await svc.GetApiKeys("global", param);
             return Ok(result);
         }
 
         [HttpPost]
         [Route("org/global/action/GetApiKeyCount")]
-        public IActionResult GetApiKeyCount([FromBody] VMApiKey param)
+        public async Task<IActionResult> GetApiKeyCount([FromBody] VMApiKey param)
         {
-            var result = svc.GetApiKeyCount("global", param);
+            var result = await svc.GetApiKeyCount("global", param);
             return Ok(result);
         }
 

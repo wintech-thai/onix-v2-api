@@ -231,6 +231,7 @@ namespace Its.Onix.Api.Database.Repositories
                 result.TaxId = org.TaxId;
                 result.Website = org.Website;
                 result.LogoImageBase64 = org.LogoImageBase64;
+                result.PaymentGatewayId = org.PaymentGatewayId;
 
                 await context.SaveChangesAsync();
             }

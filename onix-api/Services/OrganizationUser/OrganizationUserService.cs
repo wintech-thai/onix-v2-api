@@ -391,6 +391,13 @@ namespace Its.Onix.Api.Services
         }
 
         public MVOrganizationUser? DeleteUserById(string orgId, string userId)
+            => DeleteUserByIdInternal(orgId, userId, forceDelete: false);
+
+        // ลบได้แม้เป็น initial user ของ org
+        public MVOrganizationUser? ForceDeleteUserById(string orgId, string userId)
+            => DeleteUserByIdInternal(orgId, userId, forceDelete: true);
+
+        private MVOrganizationUser? DeleteUserByIdInternal(string orgId, string userId, bool forceDelete)
         {
             repository!.SetCustomOrgId(orgId);
 
@@ -417,7 +424,7 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
-            if (u.Result.IsOrgInitialUser == "YES")
+            if (!forceDelete && u.Result.IsOrgInitialUser == "YES")
             {
                 if (u.Result.UserStatus != "Pending")
                 {

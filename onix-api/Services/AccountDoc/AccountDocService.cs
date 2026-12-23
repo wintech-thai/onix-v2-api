@@ -17,6 +17,7 @@ namespace Its.Onix.Api.Services
         private readonly IMerchantService _merchantService;
         private readonly IPointService _pointService;
         private readonly IInventoryDocService _inventoryDocService;
+        private readonly IOrganizationService _organizationService;
 
         public AccountDocService(
             IAccountDocRepository repo,
@@ -27,7 +28,8 @@ namespace Its.Onix.Api.Services
             IRedisHelper redis,
             IMerchantService merchantService,
             IPointService pointService,
-            IInventoryDocService inventoryDocService) : base()
+            IInventoryDocService inventoryDocService,
+            IOrganizationService organizationService) : base()
         {
             repository = repo;
             _itemService = itemService;
@@ -38,6 +40,7 @@ namespace Its.Onix.Api.Services
             _merchantService = merchantService;
             _pointService = pointService;
             _inventoryDocService = inventoryDocService;
+            _organizationService = organizationService;
         }
 
         public async Task<MVAccountDoc> AddAccountDoc(string orgId, MAccountDoc ad)
@@ -233,9 +236,25 @@ namespace Its.Onix.Api.Services
         {
             var merchants = await _merchantService.GetMerchants(doc.OrgId!, new VMMerchant { Limit = 100 });
             var merchant = merchants.FirstOrDefault(m => m.OrgId == doc.OrgId);
-            if (merchant?.Id == null) return;
 
-            var walletResult = await _pointService.GetWalletByRefIdAndType(doc.OrgId!, merchant.Id.ToString()!, "MerchantPoint");
+            string? refId;
+            string walletType;
+            if (merchant?.Id != null)
+            {
+                refId = merchant.Id.ToString();
+                walletType = "MerchantPoint";
+            }
+            else
+            {
+                // ไม่มี Merchant ใช้ Organization (TenantPoint) แทน
+                var org = await _organizationService.GetOrganization(doc.OrgId!);
+                if (org?.OrgId == null) return;
+
+                refId = org.OrgId.ToString();
+                walletType = "TenantPoint";
+            }
+
+            var walletResult = await _pointService.GetWalletByRefIdAndType(doc.OrgId!, refId!, walletType);
             if (walletResult?.Wallet?.Id == null) return;
 
             var amount = doc.GrandTotal ?? doc.NetAmount ?? doc.TotalPrice ?? 0;

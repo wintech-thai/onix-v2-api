@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Its.Onix.Api.Models;
+using Its.Onix.Api.ModelsViews;
 using Its.Onix.Api.Services;
 using Its.Onix.Api.ViewsModels;
 
@@ -15,15 +16,18 @@ namespace Prom.LPR.Api.Controllers
         private readonly IPointService svc;
         private readonly IMerchantService _merchantSvc;
         private readonly IBankAccountService _bankAccountSvc;
+        private readonly IOrganizationService _organizationSvc;
 
         [ExcludeFromCodeCoverage]
-        public AdminWalletController(IPointService service, 
+        public AdminWalletController(IPointService service,
             IMerchantService merchantSvc,
-            IBankAccountService bankAccuntSvc)
+            IBankAccountService bankAccuntSvc,
+            IOrganizationService organizationSvc)
         {
             svc = service;
             _merchantSvc = merchantSvc;
             _bankAccountSvc = bankAccuntSvc;
+            _organizationSvc = organizationSvc;
         }
 
         [ExcludeFromCodeCoverage]
@@ -120,6 +124,24 @@ namespace Prom.LPR.Api.Controllers
 
             var merchantOrgId = mc.OrgId!;
             var result = await svc.GetWalletByRefIdAndType(merchantOrgId, merchantId, "MerchantPoint");
+
+            return Ok(result);
+        }
+
+        // เทียบเท่า GetPointWalletByMerchantId แต่ใช้ Organization แทน Merchant
+        [ExcludeFromCodeCoverage]
+        [HttpGet]
+        [Route("org/global/action/GetPointWalletByOrgId/{orgCustomId}")]
+        public async Task<IActionResult> GetPointWalletByOrgId(string orgCustomId)
+        {
+            var org = await _organizationSvc.GetOrganization(orgCustomId);
+            if (org?.OrgId == null)
+            {
+                return Ok(new MVWallet { Status = "ORG_NOTFOUND", Description = $"Organization not found for [{orgCustomId}]" });
+            }
+
+            var refId = org.OrgId.ToString()!;
+            var result = await svc.GetOrCreatePointWalletByRefId(orgCustomId, refId, "TenantPoint", $"THB:PointWallet:{orgCustomId}", $"Auto generated wallet for THB point for [{org.OrgName ?? orgCustomId}]");
 
             return Ok(result);
         }

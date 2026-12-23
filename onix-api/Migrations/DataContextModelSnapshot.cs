@@ -3166,6 +3166,10 @@ namespace onix.api.Migrations
                         .HasColumnType("text")
                         .HasColumnName("org_type");
 
+                    b.Property<Guid?>("PaymentGatewayId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_gateway_id");
+
                     b.Property<string>("Phone")
                         .HasColumnType("text")
                         .HasColumnName("phone");
