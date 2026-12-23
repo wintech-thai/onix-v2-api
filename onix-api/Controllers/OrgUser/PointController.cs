@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Its.Onix.Api.Models;
+using Its.Onix.Api.ModelsViews;
 using Its.Onix.Api.Services;
 using Its.Onix.Api.ViewsModels;
 
@@ -13,11 +14,32 @@ namespace Prom.LPR.Api.Controllers
     public class PointController : ControllerBase
     {
         private readonly IPointService svc;
+        private readonly IOrganizationService _organizationSvc;
 
         [ExcludeFromCodeCoverage]
-        public PointController(IPointService service)
+        public PointController(IPointService service, IOrganizationService organizationSvc)
         {
             svc = service;
+            _organizationSvc = organizationSvc;
+        }
+
+        // Self-service equivalent of AdminWalletController.GetPointWalletByOrgId, scoped to the
+        // caller's own org via {id} — tenant users have no "global" claim so the admin-api route 401s.
+        [ExcludeFromCodeCoverage]
+        [HttpGet]
+        [Route("org/{id}/action/GetPointWalletByOrgId")]
+        public async Task<IActionResult> GetPointWalletByOrgId(string id)
+        {
+            var org = await _organizationSvc.GetOrganization(id);
+            if (org?.OrgId == null)
+            {
+                return Ok(new MVWallet { Status = "ORG_NOTFOUND", Description = $"Organization not found for [{id}]" });
+            }
+
+            var refId = org.OrgId.ToString()!;
+            var result = await svc.GetOrCreatePointWalletByRefId(id, refId, "TenantPoint", $"THB:PointWallet:{id}", $"Auto generated wallet for THB point for [{org.OrgName ?? id}]");
+
+            return Ok(result);
         }
 
         [ExcludeFromCodeCoverage]
