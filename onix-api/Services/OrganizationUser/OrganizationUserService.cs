@@ -275,7 +275,21 @@ namespace Its.Onix.Api.Services
 
             var dataUrlSafe = HttpUtility.UrlEncode(jsonStringB64);
 
-            var registerDomain = "<REGISTER_SERVICE_DOMAIN>"; //คนที่เรียกใช้งานจะต้องเปลี่ยนเป็น domain ของ register service เอง
+            var registerDomain = "unknown.dev-hubs.com";
+            string environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Local";
+
+            if (reg.OrgType == "PLEASE-PROTECT")
+            {
+                registerDomain = environment != "Production" ? "center-dev.please-protect.com" : "center.please-protect.com";
+            }
+            else if (reg.OrgType == "PLEASE-SCAN")
+            {
+                registerDomain = environment != "Production" ? "register-dev.please-scan.com" : "register.please-scan.com";
+            }
+            else if (reg.OrgType == "PLEASE-PAYMENT")
+            {
+                registerDomain = environment != "Production" ? "merchant-dev.please-payment.com" : "merchant.please-payment.com";
+            }
 
             var token = Guid.NewGuid().ToString();
             var registrationUrl = $"https://{registerDomain}/{regType}/{orgId}/{token}?data={dataUrlSafe}";
@@ -358,12 +372,16 @@ namespace Its.Onix.Api.Services
 
             var result = repository!.AddUser(user);
 
+            _orgRepo!.SetCustomOrgId(orgId);
+            var org = _orgRepo.GetOrganization().Result;
+
             var reg = new MUserRegister()
             {
                 Email = email,
                 UserName = userName,
                 OrgUserId = result.OrgUserId.ToString(),
                 InvitedBy = user.InvitedBy,
+                OrgType = org.OrgType,
             };
             var registrationUrl = GetInvitationLink(orgId, registrationCase, reg);
 
@@ -500,12 +518,16 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
+            _orgRepo!.SetCustomOrgId(orgId);
+            var org = _orgRepo.GetOrganization().Result;
+
             var reg = new MUserRegister()
             {
                 Email = email,
                 UserName = user.UserName!,
                 OrgUserId = orgUserId,
                 InvitedBy = user.InvitedBy,
+                OrgType = org.OrgType,
             };
             var registrationUrl = GetInvitationLink(orgId, registrationCase, reg);
 
