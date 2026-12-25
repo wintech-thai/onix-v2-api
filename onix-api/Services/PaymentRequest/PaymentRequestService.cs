@@ -2118,6 +2118,14 @@ namespace Its.Onix.Api.Services
                     continue;
                 }
 
+                //ถ้า provider เป็น "PP" (PromptPay ทั่วไป) บัญชีที่จะใช้ต้องเป็นประเภท PromptPay เท่านั้น
+                //ไม่งั้น auto-select อาจไปหยิบ native bank account (เช่น SCB) ที่ไม่มี PromptPay ID / ไม่ได้ config API มาใช้สร้าง QR ไม่ได้
+                if (pr.QrProvider == "PP" && bankAccount.AccountType != "PromptPay")
+                {
+                    lines.Add($"Step03.3 - Skip bank account, not a PromptPay account for QrProvider [PP] : Account -> [{bankCode} - {bankAccountName}] [bankAccountNo] [{promptPayId}]");
+                    continue;
+                }
+
                 //Here - Bank Account Status is "Active"
                 if (bankAccount.AccountLevel == "Global")
                 {

@@ -104,6 +104,7 @@ namespace Its.Onix.Api.Database.Repositories
                 PayoutSelectionTypeP2P = x.merchant.PayoutSelectionTypeP2P,
 
                 Status = x.merchant.Status,
+                StatusReason = x.merchant.StatusReason,
                 Description = x.merchant.Description,
                 CreatedDate = x.merchant.CreatedDate,
                 DiscardCent = x.merchant.DiscardCent,
@@ -112,6 +113,7 @@ namespace Its.Onix.Api.Database.Repositories
                 PayinDailyTxAmountLimit = x.merchant.PayinDailyTxAmountLimit,
                 PayinDailyTxCountLimit = x.merchant.PayinDailyTxCountLimit,
                 PayinExpireMinute = x.merchant.PayinExpireMinute,
+                BankAccountSelectionPolicy = x.merchant.BankAccountSelectionPolicy,
             });
         }
 
