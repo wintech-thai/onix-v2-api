@@ -10,5 +10,8 @@ namespace Its.Onix.Api.ModelsViews
         public string? Description { get; set; }
         public MPaymentRequest? PaymentRequest { get; set; }
         public MPaymentTransaction? PayoutTransaction { get; set; }
+
+        //Admin-only PayOut Request detail: IoC (Type=PayerName) matches found for PayoutBankAccountName, Suspicious/Malicious ones should be shown as a warning
+        public List<MIoc>? PayoutDestinationNameIocMatches { get; set; }
     }
 }

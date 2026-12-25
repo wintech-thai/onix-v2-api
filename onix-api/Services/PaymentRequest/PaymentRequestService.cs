@@ -124,9 +124,52 @@ namespace Its.Onix.Api.Services
             result.PayInSlipUploads = null; // ข้อมูลใหญ่ ดึงแยกผ่าน GetPayInSlipUploads
             result.PayOutSlipUploads = null; // ข้อมูลใหญ่ ดึงแยกผ่าน GetPayOutSlipUploads
 
+            //เฉพาะ Admin (orgId == "global") และเฉพาะ PayOut เท่านั้น เช็คชื่อบัญชีปลายทาง (ที่เราจะโอนเงินออกไป) กับ IoC (Type=PayerName) ว่า Suspicious/Malicious มั้ย
+            //หมายเหตุ: สำหรับ PayOut request ชื่อบัญชีปลายทางคือ PayinBankAccountName(Override) ไม่ใช่ PayoutBankAccountName (ตัวนั้นคือบัญชีต้นทางของแพลตฟอร์มเอง)
+            var destinationAccountName = result.IsPayInBankAccountOverride ? result.PayinBankAccountNameOverride : result.PayinBankAccountName;
+            if (orgId == "global" && result.Direction == "PayOut" && !string.IsNullOrWhiteSpace(destinationAccountName))
+            {
+                var normalizedName = NormalizePayerNameForIocSearch(destinationAccountName);
+                if (!string.IsNullOrEmpty(normalizedName))
+                {
+                    _iocRepo!.SetCustomOrgId("global");
+                    var candidates = await _iocRepo!.GetIocsV2(new VMIoc { IocType = "PayerName", FullTextSearch = normalizedName, Limit = 50, Offset = 1 });
+                    r.PayoutDestinationNameIocMatches = candidates
+                        .Where(c => string.Equals(NormalizePayerNameForIocSearch(c.IocValue), normalizedName, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                }
+            }
+
             r.PaymentRequest = result;
 
             return r;
+        }
+
+        //ตัดคำนำหน้าชื่อไทย/อังกฤษที่พบบ่อยออกก่อนเทียบ เพื่อให้ match ได้แม้ IoC กับชื่อบัญชีปลายทางจะมี/ไม่มีคำนำหน้าไม่ตรงกัน
+        private static readonly string[] PayerNameHonorifics =
+        [
+            "นาย", "นาง", "นางสาว", "น.ส.", "ด.ช.", "ด.ญ.",
+            "Mr.", "Mrs.", "Ms.", "Miss", "Dr.",
+        ];
+
+        private static string NormalizePayerNameForIocSearch(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return "";
+            }
+
+            var result = name.Trim();
+            foreach (var honorific in PayerNameHonorifics)
+            {
+                if (result.StartsWith(honorific, StringComparison.OrdinalIgnoreCase))
+                {
+                    result = result[honorific.Length..].Trim();
+                    break;
+                }
+            }
+
+            return result;
         }
 
         //เช็คสถานะ payment กับ SCB ตรง ๆ แทนรอ webhook
@@ -2020,9 +2063,28 @@ namespace Its.Onix.Api.Services
 
             var rawBankAccounts = await _bankAccountRepo!.GetAllBankAccounts(param); //ไม่มีเรื่องการทำ paging ตรงนี้ ถ้ามี bank account เยอะค่อยว่ากันในอนาคต
 
-            //ควรปรับให้เอา AccountLevel ที่เป็น Selected ขึ้นมาก่อน
-            var bankAccounts = rawBankAccounts
-                .OrderByDescending(x => x.AccountLevel)
+            //ดึง current daily balance/count/last-payin จาก Redis มาก่อน (ห้ามดึงจาก DB ใน loop เด็ดขาด) เพื่อเอาไป sort ตาม policy ของ merchant
+            var dailyTxByBankAccountId = new Dictionary<string, MTxBalance>();
+            foreach (var ba in rawBankAccounts)
+            {
+                var baId = ba.Id.ToString()!;
+                var cacheKey = CacheHelper.CreatePayInBankAccountDailyTxKey("global", baId);
+                dailyTxByBankAccountId[baId] = await _redis!.GetObjectAsync<MTxBalance>(cacheKey) ?? new MTxBalance();
+            }
+
+            //ควรปรับให้เอา AccountLevel ที่เป็น Selected ขึ้นมาก่อน จากนั้น sort รองตาม bank account selection policy ของ merchant (ถ้ามี) แล้วค่อย created date
+            var policy = merchant.BankAccountSelectionPolicy;
+            var bankAccountsQuery = rawBankAccounts.OrderByDescending(x => x.AccountLevel);
+
+            IOrderedEnumerable<MBankAccount> orderedBankAccounts = policy switch
+            {
+                "DailyBalance" => bankAccountsQuery.ThenBy(x => dailyTxByBankAccountId[x.Id.ToString()!].TxAmount),
+                "DailyCount" => bankAccountsQuery.ThenBy(x => dailyTxByBankAccountId[x.Id.ToString()!].TxCount),
+                "LastTimePayIn" => bankAccountsQuery.ThenBy(x => dailyTxByBankAccountId[x.Id.ToString()!].LastTxEpoch ?? 0),
+                _ => bankAccountsQuery,
+            };
+
+            var bankAccounts = orderedBankAccounts
                 .ThenByDescending(x => x.CreatedDate)
                 .ToList();
 

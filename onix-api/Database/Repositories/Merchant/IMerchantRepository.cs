@@ -19,6 +19,6 @@ namespace Its.Onix.Api.Database.Repositories
         public Task<MMerchant> AddMerchant(MMerchant merchant);
         public Task<MMerchant?> DeleteMerchantById(string merchantId);
         public Task<MMerchant?> UpdateMerchantById(string merchantId, MMerchant merchant);
-        public Task<MMerchant?> UpdateMerchantStatusById(string merchantId, string status);
+        public Task<MMerchant?> UpdateMerchantStatusById(string merchantId, string status, string? statusReason = null);
     }
 }

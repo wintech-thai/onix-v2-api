@@ -563,7 +563,7 @@ namespace Its.Onix.Api.Services
                 Description = "Success"
             };
 
-            var result = await repository!.UpdateMerchantStatusById(merchantId, status);
+            var result = await repository!.UpdateMerchantStatusById(merchantId, status, statusReason);
             if (result == null)
             {
                 r.Status = "NOTFOUND";

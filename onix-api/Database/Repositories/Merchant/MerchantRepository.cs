@@ -199,19 +199,21 @@ namespace Its.Onix.Api.Database.Repositories
                 existing.PayinDailyTxCountLimit = merchant.PayinDailyTxCountLimit;
                 existing.PayinExpireMinute = merchant.PayinExpireMinute;
                 existing.RiskPolicyId = merchant.RiskPolicyId;
+                existing.BankAccountSelectionPolicy = merchant.BankAccountSelectionPolicy;
             }
 
             await context.SaveChangesAsync();
             return existing;
         }
 
-        public async Task<MMerchant?> UpdateMerchantStatusById(string merchantId, string status)
+        public async Task<MMerchant?> UpdateMerchantStatusById(string merchantId, string status, string? statusReason = null)
         {
             Guid id = Guid.Parse(merchantId);
             var existing = await context!.Merchants!.AsExpandable().Where(p => p!.Id!.Equals(id)).FirstOrDefaultAsync();
             if (existing != null)
             {
                 existing.Status = status;
+                existing.StatusReason = statusReason;
                 await context.SaveChangesAsync();
             }
 
