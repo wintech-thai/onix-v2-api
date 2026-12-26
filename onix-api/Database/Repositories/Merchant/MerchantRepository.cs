@@ -104,6 +104,7 @@ namespace Its.Onix.Api.Database.Repositories
                 PayoutSelectionTypeP2P = x.merchant.PayoutSelectionTypeP2P,
 
                 Status = x.merchant.Status,
+                StatusReason = x.merchant.StatusReason,
                 Description = x.merchant.Description,
                 CreatedDate = x.merchant.CreatedDate,
                 DiscardCent = x.merchant.DiscardCent,
@@ -112,6 +113,7 @@ namespace Its.Onix.Api.Database.Repositories
                 PayinDailyTxAmountLimit = x.merchant.PayinDailyTxAmountLimit,
                 PayinDailyTxCountLimit = x.merchant.PayinDailyTxCountLimit,
                 PayinExpireMinute = x.merchant.PayinExpireMinute,
+                BankAccountSelectionPolicy = x.merchant.BankAccountSelectionPolicy,
             });
         }
 
@@ -199,19 +201,21 @@ namespace Its.Onix.Api.Database.Repositories
                 existing.PayinDailyTxCountLimit = merchant.PayinDailyTxCountLimit;
                 existing.PayinExpireMinute = merchant.PayinExpireMinute;
                 existing.RiskPolicyId = merchant.RiskPolicyId;
+                existing.BankAccountSelectionPolicy = merchant.BankAccountSelectionPolicy;
             }
 
             await context.SaveChangesAsync();
             return existing;
         }
 
-        public async Task<MMerchant?> UpdateMerchantStatusById(string merchantId, string status)
+        public async Task<MMerchant?> UpdateMerchantStatusById(string merchantId, string status, string? statusReason = null)
         {
             Guid id = Guid.Parse(merchantId);
             var existing = await context!.Merchants!.AsExpandable().Where(p => p!.Id!.Equals(id)).FirstOrDefaultAsync();
             if (existing != null)
             {
                 existing.Status = status;
+                existing.StatusReason = statusReason;
                 await context.SaveChangesAsync();
             }
 

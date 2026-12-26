@@ -85,6 +85,9 @@ namespace Its.Onix.Api.Models
         public double? CurrentDailyPayinCount { get; set; } //จำนวนครั้งที่ทำธุรกรรม PayIn ไปแล้วในวันนั้น
 
         [NotMapped]
+        public long? CurrentDailyLastPayinEpoch { get; set; } //เวลาล่าสุดที่มีเงินเข้า bank account นี้ (unix epoch seconds)
+
+        [NotMapped]
         public double? CurrentBalance { get; set; } //ยอดเงินคงเหลือในบัญชี
 
         [NotMapped]

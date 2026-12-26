@@ -11,6 +11,7 @@ namespace Its.Onix.Api.Services
     {
         private readonly IMerchantRepository? repository = null;
         private readonly IOrganizationRepository? _orgRepo = null;
+        private readonly IOrganizationUserRepository? _orgUserRepo = null;
         private readonly IBankAccountRepository? _bankAccountRepo = null;
         private readonly IPointRepository? _pointRepo = null;
         private readonly IRedisHelper _redis;
@@ -20,10 +21,12 @@ namespace Its.Onix.Api.Services
             IBankAccountRepository bankAccountRepo,
             IPointRepository pointRepo,
             IRedisHelper redis,
-            IOrganizationRepository orgRepo) : base()
+            IOrganizationRepository orgRepo,
+            IOrganizationUserRepository orgUserRepo) : base()
         {
             repository = repo;
             _orgRepo = orgRepo;
+            _orgUserRepo = orgUserRepo;
             _redis = redis;
             _pointRepo = pointRepo;
             _bankAccountRepo = bankAccountRepo;
@@ -563,7 +566,7 @@ namespace Its.Onix.Api.Services
                 Description = "Success"
             };
 
-            var result = await repository!.UpdateMerchantStatusById(merchantId, status);
+            var result = await repository!.UpdateMerchantStatusById(merchantId, status, statusReason);
             if (result == null)
             {
                 r.Status = "NOTFOUND";
@@ -582,6 +585,17 @@ namespace Its.Onix.Api.Services
                 r.Description = $"Org ID [{orgId}] not found";
 
                 return r;
+            }
+
+            //ไม่งั้น BearerAuthenticationRepo จะยังอ่านผลการ verify user เดิม (ตอน org ยัง Active) จาก Redis
+            //ค้างได้นานถึง 5 นาที ทำให้ merchant ที่โดน disable ไปแล้วยังเรียก API ได้อยู่เหมือนเดิม
+            _orgUserRepo!.SetCustomOrgId(orgId!);
+            var orgUsers = _orgUserRepo.GetUsers(new VMOrganizationUser());
+            foreach (var u in orgUsers)
+            {
+                if (string.IsNullOrEmpty(u.UserName)) continue;
+                var key = $"#{orgId}:VerifyUser:#{u.UserName}";
+                _ = _redis.DeleteAsync(key);
             }
 
             r.Merchant = result;

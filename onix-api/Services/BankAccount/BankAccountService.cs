@@ -252,6 +252,8 @@ namespace Its.Onix.Api.Services
             // ดึงข้อมูลจาก cache
             var currentDailyTxBalance = await GetBankAccountCurrentDailyTxBalance("global", bankAccountId);
             result.CurrentPayinDailyTxAmount = currentDailyTxBalance.TxAmount;
+            result.CurrentPayinDailyTxCount = currentDailyTxBalance.TxCount;
+            result.CurrentPayinLastTxEpoch = currentDailyTxBalance.LastTxEpoch;
             
             result.IsNativeQrSupport = IsNativeQrSupport(result);
 
@@ -718,6 +720,11 @@ namespace Its.Onix.Api.Services
             {
                 var baId = ba.BankAccountId ?? ba.Id?.ToString() ?? "";
                 ba.CurrentBalance = balanceDict.TryGetValue(baId, out var bal) ? (double?)bal : 0;
+
+                var dailyTxBalance = await GetBankAccountCurrentDailyTxBalance("global", baId);
+                ba.CurrentDailyPayinAmount = (double) dailyTxBalance.TxAmount;
+                ba.CurrentDailyPayinCount = dailyTxBalance.TxCount;
+                ba.CurrentDailyLastPayinEpoch = dailyTxBalance.LastTxEpoch;
             }
             return result;
         }
@@ -786,6 +793,11 @@ namespace Its.Onix.Api.Services
             {
                 var baId = ba.BankAccountId ?? ba.Id?.ToString() ?? "";
                 ba.CurrentBalance = balanceDict.TryGetValue(baId, out var bal) ? (double?)bal : 0;
+
+                var dailyTxBalance = await GetBankAccountCurrentDailyTxBalance("global", baId);
+                ba.CurrentDailyPayinAmount = (double) dailyTxBalance.TxAmount;
+                ba.CurrentDailyPayinCount = dailyTxBalance.TxCount;
+                ba.CurrentDailyLastPayinEpoch = dailyTxBalance.LastTxEpoch;
             }
 
             var param = new VMBankAccount()
@@ -794,12 +806,19 @@ namespace Its.Onix.Api.Services
                 AccountLevel = "Global",
             };
             repository!.SetCustomOrgId("global");
-            var globalBankAccounts = await repository.GetAllBankAccounts(param);
+            var globalBankAccounts = (await repository.GetAllBankAccounts(param))
+                .Where(g => !merchantBankAccounts.Any(m => m.BankAccountId == g.Id.ToString()))
+                .ToList();
+
+            var globalDailyTxById = new Dictionary<string, MTxBalance>();
+            foreach (var g in globalBankAccounts)
+            {
+                globalDailyTxById[g.Id.ToString()!] = await GetBankAccountCurrentDailyTxBalance("global", g.Id.ToString()!);
+            }
 
             var combinedBankAccounts = merchantBankAccounts
                 .Concat(
                     globalBankAccounts
-                        .Where(g => !merchantBankAccounts.Any(m => m.BankAccountId == g.Id.ToString()))
                         .Select(g => new MBankAccountMerchant
                         {
                             Id = g.Id,
@@ -815,8 +834,9 @@ namespace Its.Onix.Api.Services
                             PayoutMinAmount = g.PayoutMinAmount,
                             PayoutMaxAmount = g.PayoutMaxAmount,
                             DailyQuota = g.DailyQuota,
-                            CurrentDailyPayinAmount = g.CurrentDailyPayinAmount,
-                            CurrentDailyPayinCount = g.CurrentDailyPayinCount,
+                            CurrentDailyPayinAmount = (double) globalDailyTxById[g.Id.ToString()!].TxAmount,
+                            CurrentDailyPayinCount = globalDailyTxById[g.Id.ToString()!].TxCount,
+                            CurrentDailyLastPayinEpoch = globalDailyTxById[g.Id.ToString()!].LastTxEpoch,
                             CurrentBalance = balanceDict.TryGetValue(g.Id.ToString()!, out var gBal) ? (double?)gBal : 0,
                             DailyPayinCountQuota = g.DailyPayinCountQuota,
                             BankAccountStatus = g.Status,

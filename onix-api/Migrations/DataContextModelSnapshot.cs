@@ -2775,6 +2775,10 @@ namespace onix.api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("merchant_id");
 
+                    b.Property<string>("BankAccountSelectionPolicy")
+                        .HasColumnType("text")
+                        .HasColumnName("bank_account_selection_policy");
+
                     b.Property<string>("Code")
                         .HasColumnType("text")
                         .HasColumnName("code");
@@ -2886,6 +2890,10 @@ namespace onix.api.Migrations
                     b.Property<string>("Status")
                         .HasColumnType("text")
                         .HasColumnName("Status");
+
+                    b.Property<string>("StatusReason")
+                        .HasColumnType("text")
+                        .HasColumnName("status_reason");
 
                     b.Property<string>("Tags")
                         .HasColumnType("text")

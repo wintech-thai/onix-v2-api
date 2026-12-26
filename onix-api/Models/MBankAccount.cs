@@ -115,6 +115,12 @@ namespace Its.Onix.Api.Models
         [NotMapped]
         public decimal? CurrentPayinDailyTxAmount { get; set; }
 
+        [NotMapped]
+        public int? CurrentPayinDailyTxCount { get; set; }
+
+        [NotMapped]
+        public long? CurrentPayinLastTxEpoch { get; set; }
+
 
         public MBankAccount()
         {

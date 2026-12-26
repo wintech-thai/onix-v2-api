@@ -163,6 +163,7 @@ namespace Its.Onix.Api.Services
 
                 currentBankAccountDailyTxBalance.TxCount += 1;
                 currentBankAccountDailyTxBalance.TxAmount += txAmount;
+                currentBankAccountDailyTxBalance.LastTxEpoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
                 currentDailyTxAmount = (double) currentBankAccountDailyTxBalance.TxAmount;
 

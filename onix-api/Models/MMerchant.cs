@@ -68,6 +68,12 @@ namespace Its.Onix.Api.Models
         [Column("Status")]
         public string? Status { get; set; } //Active, Pending, Disabled
 
+        [Column("status_reason")]
+        public string? StatusReason { get; set; } //เหตุผลล่าสุดของการเปลี่ยน Status (เช่น เหตุผลตอน Disable)
+
+        [Column("bank_account_selection_policy")]
+        public string? BankAccountSelectionPolicy { get; set; } //(DailyBalance, DailyCount, LastPayIn) ใช้ sort bank account ตอนสร้าง QR, null = ไม่ sort
+
         [Column("discard_cent")]
         public bool DiscardCent { get; set; } //หักเศษสตางค์มาเป็น ค่าธรรมเนียม
 
