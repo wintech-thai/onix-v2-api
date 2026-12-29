@@ -120,7 +120,7 @@ namespace Its.Onix.Api.Database.Repositories
 
             var result =
                 from ou in context!.OrganizationUsers
-                where ou.UserName == userName
+                where ou.UserName == userName && ou.UserStatus == "Active"
                 orderby ou.OrgCustomId descending
 
                 // JOIN กับ Organizations
