@@ -45,7 +45,11 @@ namespace Its.Onix.Api.Database.Repositories
                     on pd.FileDocumentId equals fd.Id.ToString() into fileDocuments
                 from fileDocument in fileDocuments.DefaultIfEmpty()
 
-                select new { pd, merchant, fileDocument, bankAccount };  // <-- ให้ query ตรงนี้ยังเป็น IQueryable
+                join pr in context.PaymentRequests!
+                    on pd.PaymentRequestId equals pr.Id.ToString() into paymentRequests
+                from paymentRequest in paymentRequests.DefaultIfEmpty()
+
+                select new { pd, merchant, fileDocument, bankAccount, paymentRequest };  // <-- ให้ query ตรงนี้ยังเป็น IQueryable
             return query.Select(x => new MPaymentDocument
             {
                 Id = x.pd.Id,
@@ -90,6 +94,7 @@ namespace Its.Onix.Api.Database.Repositories
                 PayInAccountType = x.bankAccount.AccountType,
                 PayInPromptPayId = x.bankAccount.PromptPayId,
                 PaymentTransactionId = x.pd.PaymentTransactionId,
+                PayerName = x.paymentRequest.PayerName,
             });
         }
 

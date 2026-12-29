@@ -49,6 +49,9 @@ namespace Its.Onix.Api.Models
         [Column("user_created_date")]
         public DateTime? UserCreatedDate { get; set; }
 
+        [NotMapped]
+        public int OrgCount { get; set; } /* จำนวน org ที่ user นี้เป็นสมาชิก */
+
         public MUser()
         {
             UserId = Guid.NewGuid();

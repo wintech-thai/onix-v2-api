@@ -455,6 +455,9 @@ namespace Its.Onix.Api.Services
                 return r;
             }
 
+            //backfill CustodyType ให้ org user เก่าที่ยังเป็น null
+            _orgUserRepo!.UpdateCustodyTypeForOrg(orgId, result.PayInBankCustodyType);
+
             DeserializeWhitelistBankAccountNames(result);
 
             r.Merchant = result;

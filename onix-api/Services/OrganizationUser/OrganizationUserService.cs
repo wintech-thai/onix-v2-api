@@ -14,6 +14,7 @@ namespace Its.Onix.Api.Services
         private readonly IOrganizationUserRepository? repository = null;
         private readonly IUserRepository? userRepository = null;
         private readonly IOrganizationRepository? _orgRepo = null;
+        private readonly IMerchantRepository? _merchantRepo = null;
         private readonly IJobService _jobService;
         private readonly IRedisHelper _redis;
 
@@ -21,12 +22,14 @@ namespace Its.Onix.Api.Services
             IOrganizationUserRepository repo,
             IUserRepository userRepo,
             IOrganizationRepository orgRepo,
+            IMerchantRepository merchantRepo,
             IJobService jobService,
             IRedisHelper redis) : base()
         {
             repository = repo;
             userRepository = userRepo;
             _orgRepo = orgRepo;
+            _merchantRepo = merchantRepo;
             _jobService = jobService;
             _redis = redis;
         }
@@ -239,6 +242,10 @@ namespace Its.Onix.Api.Services
             user.IsOrgInitialUser = "NO";
             user.PreviousUserStatus = "Pending";
             user.RolesList = string.Join(",", user.Roles ?? []);
+
+            //copy CustodyType จาก merchant ของ org นี้ ไว้โชว์ PlatformOwn/MerchantOwn โดยไม่ต้อง join ตอน query
+            var merchant = _merchantRepo!.GetMerchantByOrgId(orgId).Result;
+            user.CustodyType = merchant?.PayInBankCustodyType;
 
             var result = repository!.AddUser(user);
             var org = _orgRepo.GetOrganization().Result;

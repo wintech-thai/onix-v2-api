@@ -3260,6 +3260,10 @@ namespace onix.api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
 
+                    b.Property<string>("CustodyType")
+                        .HasColumnType("text")
+                        .HasColumnName("custody_type");
+
                     b.Property<string>("CustomRoleId")
                         .HasColumnType("text")
                         .HasColumnName("custom_role_id");

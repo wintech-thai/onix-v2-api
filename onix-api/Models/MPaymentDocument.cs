@@ -153,6 +153,9 @@ namespace Its.Onix.Api.Models
         [NotMapped]
         public string? PayInAccountType { get; set; }
 
+        [NotMapped]
+        public string? PayerName { get; set; } //join จาก PaymentRequestId เทียบกับ FromBankAccountName ที่ OCR อ่านได้
+
         public MPaymentDocument()
         {
             Id = Guid.NewGuid();

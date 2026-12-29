@@ -43,6 +43,12 @@ namespace Its.Onix.Api.Database.Repositories
             return exists;
         }
 
+        public async Task<MMerchant?> GetMerchantByOrgId(string orgId)
+        {
+            var exists = await context!.Merchants!.AsExpandable().Where(p => p!.OrgId!.Equals(orgId)).FirstOrDefaultAsync();
+            return exists;
+        }
+
         public async Task<List<MMerchant>> GetMerchants(VMMerchant param)
         {
             var limit = 0;

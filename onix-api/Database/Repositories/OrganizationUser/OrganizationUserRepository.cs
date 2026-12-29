@@ -159,9 +159,19 @@ namespace Its.Onix.Api.Database.Repositories
                 CustomRoleId = x.ou.CustomRoleId,
                 CustomRoleName = x.role.RoleName,
                 CustomRoleDesc = x.role.RoleDescription,
+                OrgName = x.organization.OrgName,
                 OrgType = x.organization.OrgType,
                 OrgStatus = x.organization.Status,
+                CustodyType = x.ou.CustodyType,
             });
+        }
+
+        //reuse GetSelection() เดิม แค่ filter ด้วย UserName แทน OrgCustomId
+        public IEnumerable<MOrganizationUser> GetOrganizationsByUserName(string userName)
+        {
+            var result = GetSelection().Where(x => x.UserName!.Equals(userName)).OrderBy(x => x.OrgName).ToList();
+
+            return result;
         }
 
         public IEnumerable<MOrganizationUser> GetUsersLeftJoin(VMOrganizationUser param)
@@ -284,6 +294,17 @@ namespace Its.Onix.Api.Database.Repositories
         {
             var cnt = context!.OrganizationUsers!.Where(p => p.OrgCustomId!.Equals(orgId) && p!.UserName!.Equals(userName)).Count();
             return cnt >= 1;
+        }
+
+        //backfill CustodyType ให้ org user เก่าที่ยังเป็น null
+        public void UpdateCustodyTypeForOrg(string orgCustomId, string? custodyType)
+        {
+            var users = context!.OrganizationUsers!.Where(x => x.OrgCustomId!.Equals(orgCustomId)).ToList();
+            foreach (var u in users)
+            {
+                u.CustodyType = custodyType;
+            }
+            context.SaveChanges();
         }
     }
 }

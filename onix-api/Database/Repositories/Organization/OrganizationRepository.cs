@@ -142,6 +142,7 @@ namespace Its.Onix.Api.Database.Repositories
                     OrgName = o != null ? o.OrgName : null,
                     UserEmail = u != null ? u.UserEmail : null,
                     OrgType = o != null ? o.OrgType : null,
+                    CustodyType = ou.CustodyType,
                 };
 
             return result.ToList();
