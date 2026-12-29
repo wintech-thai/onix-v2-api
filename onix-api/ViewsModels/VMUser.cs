@@ -6,5 +6,6 @@ namespace Its.Onix.Api.ViewsModels
     public class VMUser : VMQueryBase
     {
         public string? FullTextSearch { get; set; }
+        public bool? HasOrganizations { get; set; }
     }
 }

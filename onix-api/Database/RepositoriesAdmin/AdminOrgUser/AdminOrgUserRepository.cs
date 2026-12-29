@@ -47,6 +47,11 @@ namespace Its.Onix.Api.Database.Repositories
                 pd = pd.And(fullTextPd);
             }
 
+            if (param.HasOrganizations.HasValue)
+            {
+                pd = param.HasOrganizations.Value ? pd.And(p => p.OrgCount > 0) : pd.And(p => p.OrgCount == 0);
+            }
+
             return pd;
         }
 
