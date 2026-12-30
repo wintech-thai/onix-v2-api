@@ -14,20 +14,22 @@ namespace Its.Onix.Api.Database.Repositories
 
         public IQueryable<MUser> GetSelection()
         {
-            var query = context!.Users!.Select(u => new MUser
-            {
-                UserId = u.UserId,
-                UserName = u.UserName,
-                UserEmail = u.UserEmail,
-                Name = u.Name,
-                LastName = u.LastName,
-                PhoneNumber = u.PhoneNumber,
-                SecondaryEmail = u.SecondaryEmail,
-                Timezone = u.Timezone,
-                IsOrgInitialUser = u.IsOrgInitialUser,
-                UserCreatedDate = u.UserCreatedDate,
-                OrgCount = context.OrganizationUsers!.Count(ou => ou.UserName == u.UserName),
-            });
+            var query = context!.Users!
+                .Where(u => !context.AdminUsers!.Any(au => au.UserName == u.UserName))
+                .Select(u => new MUser
+                {
+                    UserId = u.UserId,
+                    UserName = u.UserName,
+                    UserEmail = u.UserEmail,
+                    Name = u.Name,
+                    LastName = u.LastName,
+                    PhoneNumber = u.PhoneNumber,
+                    SecondaryEmail = u.SecondaryEmail,
+                    Timezone = u.Timezone,
+                    IsOrgInitialUser = u.IsOrgInitialUser,
+                    UserCreatedDate = u.UserCreatedDate,
+                    OrgCount = context.OrganizationUsers!.Count(ou => ou.UserName == u.UserName),
+                });
 
             return query;
         }
