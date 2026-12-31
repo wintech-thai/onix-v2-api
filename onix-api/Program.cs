@@ -175,6 +175,7 @@ namespace Its.Onix.Api
             builder.Services.AddScoped<IPointService, PointService>();
             builder.Services.AddScoped<ILimitService, LimitService>();
             builder.Services.AddScoped<IAdminUserService, AdminUserService>();
+            builder.Services.AddScoped<IAdminOrgUserService, AdminOrgUserService>();
             builder.Services.AddScoped<IPointRuleService, PointRuleService>();
             builder.Services.AddScoped<IPointTriggerService, PointTriggerService>();
             builder.Services.AddScoped<IAccountDocService, AccountDocService>();
@@ -236,6 +237,7 @@ namespace Its.Onix.Api
             builder.Services.AddScoped<IPointRepository, PointRepository>();
             builder.Services.AddScoped<ILimitRepository, LimitRepository>();
             builder.Services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+            builder.Services.AddScoped<IAdminOrgUserRepository, AdminOrgUserRepository>();
             builder.Services.AddScoped<IPointRuleRepository, PointRuleRepository>();
             builder.Services.AddScoped<IPointTriggerRepository, PointTriggerRepository>();
             builder.Services.AddScoped<IAccountDocRepository, AccountDocRepository>();

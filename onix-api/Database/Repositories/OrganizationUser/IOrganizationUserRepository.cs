@@ -21,5 +21,7 @@ namespace Its.Onix.Api.Database.Repositories
         public MOrganizationUser? UpdateUserStatusById(string orgUserId, string status);
         public bool IsUserNameExist(string userName);
         public MOrganizationUser GetUserInOrganization(string userName);
+        public void UpdateCustodyTypeForOrg(string orgCustomId, string? custodyType);
+        public IEnumerable<MOrganizationUser> GetOrganizationsByUserName(string userName);
     }
 }

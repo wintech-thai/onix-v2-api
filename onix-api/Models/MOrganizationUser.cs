@@ -54,6 +54,9 @@ namespace Its.Onix.Api.Models
         [Column("custom_role_id")]
         public string? CustomRoleId { get; set; } /* ไปยัง MCustomRole */
 
+        [Column("custody_type")]
+        public string? CustodyType { get; set; } /* MerchantOwn, PlatformOwn, null = PlatformOwn */
+
 
         [NotMapped]
         public string? UserEmail { get; set; }
